@@ -523,3 +523,120 @@ export interface NewsItem {
   text: string;
   tone: 'good' | 'bad' | 'neutral';
 }
+
+// ------------------------------------------------------------------ extensions (capital, cabinet, markets, world, society, media, meta)
+
+export type Difficulty = 'easy' | 'realistic' | 'hardcore';
+
+export interface Minister {
+  id: string;
+  characterId: string;
+  portfolio: string;
+  /** 0..100 */
+  competence: number;
+  loyalty: number;
+  ambition: number;
+  factionId?: string;
+  /** running score of how the department is going, -100..100 */
+  performance: number;
+  appointedYear: number;
+}
+
+export interface MarketState {
+  /** central bank policy rate, % */
+  policyRate: number;
+  /** "the ECB" or the national central bank's name */
+  bankName: string;
+  eurozone: boolean;
+  /** e.g. AAA, AA+, ... D */
+  rating: string;
+  outlook: 'positive' | 'stable' | 'negative';
+  /** 10-year government bond yield, % */
+  bondYield: number;
+  /** EU-style fiscal rules apply */
+  fiscalRules: boolean;
+  /** consecutive years in breach of the rules */
+  ruleBreachYears: number;
+  history: { year: number; policyRate: number; bondYield: number; rating: string }[];
+}
+
+export interface TradePartner {
+  id: string;
+  name: string;
+  kind: 'bloc' | 'country';
+  /** -100..100 */
+  relationship: number;
+  /** share of trade, % */
+  tradeShare: number;
+  /** character id of their (fictional) leader */
+  leaderId?: string;
+}
+
+export type PressureKind = 'union' | 'business' | 'farmers' | 'ngo' | 'church' | 'community';
+
+export interface PressureGroup {
+  id: string;
+  name: string;
+  kind: PressureKind;
+  /** 0..100 */
+  influence: number;
+  /** -100 hostile .. 100 supportive */
+  mood: number;
+  demands: string[];
+}
+
+export interface Protest {
+  id: string;
+  year: number;
+  groupId?: string;
+  regionId: string;
+  title: string;
+  kind: 'strike' | 'protest';
+  /** thousands of people */
+  size: number;
+  active: boolean;
+}
+
+export interface Donation {
+  id: string;
+  year: number;
+  donor: string;
+  /** thousands of local currency */
+  amount: number;
+  /** what the donor wants */
+  interest: string;
+  exposed?: boolean;
+}
+
+export interface Referendum {
+  id: string;
+  question: string;
+  year: number;
+  calledBy: 'player' | 'required' | 'opposition';
+  /** the side the player campaigns for */
+  playerSide: 'yes' | 'no' | 'neutral';
+  phase: 'campaign' | 'done';
+  /** latest yes share among decided voters, % */
+  yesPoll: number;
+  result?: { yes: number; turnout: number; passed: boolean };
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface PastRun {
+  id: string;
+  endedAt: number;
+  playerName: string;
+  country: string;
+  years: [number, number];
+  grade: string;
+  title: string;
+  highestOffice: string;
+  epitaph: string;
+  achievements: string[];
+  daily?: string;
+}
