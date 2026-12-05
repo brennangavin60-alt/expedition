@@ -32,9 +32,9 @@ const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v
 const pick = <T>(a: T[], n = 0): T => a[((n % a.length) + a.length) % a.length];
 
 /** Hard cap on player contributions per mode. */
-const TURN_CAP: Record<ConversationMode, number> = { interview: 6, debate: 5, questions: 5, focus_group: 8, meeting: 5 };
+const TURN_CAP: Record<ConversationMode, number> = { interview: 6, debate: 5, questions: 5, focus_group: 8, meeting: 5, negotiation: 4, press_conference: 6 };
 /** Contributions after which the offline script wraps up. */
-const FALLBACK_END: Record<ConversationMode, number> = { interview: 5, debate: 4, questions: 4, focus_group: 99, meeting: 3 };
+const FALLBACK_END: Record<ConversationMode, number> = { interview: 5, debate: 4, questions: 4, focus_group: 99, meeting: 3, negotiation: 3, press_conference: 5 };
 
 export const turnCap = (mode: ConversationMode) => TURN_CAP[mode];
 

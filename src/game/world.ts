@@ -337,7 +337,7 @@ export function newGame(opts: NewGameOptions): GameState {
     calib: {},
     momentum: opts.path === 'found' ? { 'player-party': 0.4 } : {},
     memberSupportHistory: [],
-  } as GameState;
+  } as unknown as GameState;
   state.office = officeTitle(state);
   const head = state.characters.find((c) => c.partyId === country.governingPartyId && c.role !== 'rival' && c.role !== 'colleague');
   state.gov.headName = rung === 'head' ? player.name : head?.name ?? 'The government';
