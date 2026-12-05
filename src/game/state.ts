@@ -2,6 +2,14 @@ import type {
   Budget,
   CareerEntry,
   Character,
+  Difficulty,
+  Donation,
+  MarketState,
+  Minister,
+  PressureGroup,
+  Protest,
+  Referendum,
+  TradePartner,
   ConversationLine,
   ConversationMode,
   ConversationRecord,
@@ -113,6 +121,10 @@ export interface DraftDecisions {
 }
 
 export interface Preflight {
+  /** political capital spent to whip the vote through regardless of the count */
+  forced?: boolean;
+  /** coalition partners overruled with political capital (their red-line breach is waived) */
+  overruled?: string[];
   decisions: { summary: string; direction: number; cost_bn: number }[];
   advisors: { finance: string; social: string; party_whip: string };
   coalition: { partyId: string; demand: string; redLineBreached: boolean }[];
@@ -218,4 +230,30 @@ export interface GameState {
   activeConv?: ActiveConversation;
   /** cached legacy report once generated */
   legacy?: unknown;
+
+  // ---- extensions; filled by ensureDefaults() so older saves load
+  difficulty: Difficulty;
+  /** political capital, 0..100 */
+  capital: number;
+  capitalLog: { t: number; label: string; delta: number; reason: string }[];
+  cabinet: Minister[];
+  markets: MarketState;
+  partners: TradePartner[];
+  pressure: PressureGroup[];
+  protests: Protest[];
+  donations: Donation[];
+  referendums: Referendum[];
+  /** "what if" previews used this term */
+  whatIfUsed: number;
+  /** election year the current manifesto was written for */
+  manifestoYear?: number;
+  achievements: { id: string; t: number; label: string }[];
+  /** event counters for achievements and the legacy report */
+  counters: Record<string, number>;
+  /** YYYY-MM-DD when this run is the daily challenge */
+  daily?: string;
+  tutorial: { done: boolean; step: number };
+  memoir?: string;
+  /** free-form per-system scratch space, keyed by system id */
+  sys: Record<string, unknown>;
 }

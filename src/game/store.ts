@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import type { GameState } from './state';
+import { ensureDefaults } from './systems';
 
 interface Store {
   game: GameState | null;
@@ -44,6 +45,9 @@ export const useStore = create<Store>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (s) => ({ game: s.game, theme: s.theme }),
       version: 1,
+      onRehydrateStorage: () => (s) => {
+        if (s?.game) ensureDefaults(s.game);
+      },
     },
   ),
 );
