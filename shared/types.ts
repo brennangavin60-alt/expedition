@@ -1,0 +1,525 @@
+// Core contract shared by the client, the simulation engine and the AI server.
+
+export type IndicatorKey =
+  | 'gdp_growth'
+  | 'unemployment'
+  | 'inflation'
+  | 'debt_to_gdp'
+  | 'deficit'
+  | 'house_prices'
+  | 'emigration'
+  | 'gini';
+
+export const INDICATOR_KEYS: IndicatorKey[] = [
+  'gdp_growth',
+  'unemployment',
+  'inflation',
+  'debt_to_gdp',
+  'deficit',
+  'house_prices',
+  'emigration',
+  'gini',
+];
+
+export type Indicators = Record<IndicatorKey, number>;
+
+export interface IndicatorMeta {
+  key: IndicatorKey;
+  label: string;
+  short: string;
+  unit: string;
+  /** 1 when higher is better, -1 when lower is better, 0 when neither */
+  good: 1 | -1 | 0;
+  decimals: number;
+  description: string;
+}
+
+export const INDICATOR_META: Record<IndicatorKey, IndicatorMeta> = {
+  gdp_growth: { key: 'gdp_growth', label: 'GDP growth', short: 'GDP', unit: '%', good: 1, decimals: 1, description: 'Real annual growth of national output' },
+  unemployment: { key: 'unemployment', label: 'Unemployment', short: 'Jobless', unit: '%', good: -1, decimals: 1, description: 'Share of the labour force out of work' },
+  inflation: { key: 'inflation', label: 'Inflation', short: 'CPI', unit: '%', good: 0, decimals: 1, description: 'Annual change in consumer prices; about 2% is the comfort zone' },
+  debt_to_gdp: { key: 'debt_to_gdp', label: 'Debt to GDP', short: 'Debt', unit: '%', good: -1, decimals: 0, description: 'Gross government debt as a share of GDP' },
+  deficit: { key: 'deficit', label: 'Budget deficit', short: 'Deficit', unit: '% GDP', good: -1, decimals: 1, description: 'Annual borrowing as a share of GDP; negative means surplus' },
+  house_prices: { key: 'house_prices', label: 'House prices', short: 'Homes', unit: '% y/y', good: 0, decimals: 1, description: 'Annual change in average house prices' },
+  emigration: { key: 'emigration', label: 'Net emigration', short: 'Emig.', unit: '/1k', good: -1, decimals: 1, description: 'Net people leaving per 1,000 residents; negative means net arrivals' },
+  gini: { key: 'gini', label: 'Inequality (Gini)', short: 'Gini', unit: '', good: -1, decimals: 1, description: 'Income inequality, 0 is perfect equality, 100 is maximal' },
+};
+
+export type GroupKey =
+  | 'young'
+  | 'pensioners'
+  | 'farmers'
+  | 'business'
+  | 'public_sector'
+  | 'renters'
+  | 'homeowners'
+  | 'students';
+
+export const GROUP_KEYS: GroupKey[] = ['young', 'pensioners', 'farmers', 'business', 'public_sector', 'renters', 'homeowners', 'students'];
+
+export const GROUP_LABELS: Record<GroupKey, string> = {
+  young: 'Young people',
+  pensioners: 'Pensioners',
+  farmers: 'Farmers',
+  business: 'Business',
+  public_sector: 'Public sector',
+  renters: 'Renters',
+  homeowners: 'Homeowners',
+  students: 'Students',
+};
+
+/** Rough share of the electorate each group speaks for; groups overlap so these are weights, not a partition. */
+export const GROUP_WEIGHTS: Record<GroupKey, number> = {
+  young: 0.16,
+  pensioners: 0.2,
+  farmers: 0.04,
+  business: 0.08,
+  public_sector: 0.12,
+  renters: 0.14,
+  homeowners: 0.2,
+  students: 0.06,
+};
+
+export type SpendKey = 'health' | 'education' | 'housing' | 'defence' | 'welfare' | 'infrastructure' | 'climate';
+export const SPEND_KEYS: SpendKey[] = ['health', 'education', 'housing', 'defence', 'welfare', 'infrastructure', 'climate'];
+export const SPEND_LABELS: Record<SpendKey, string> = {
+  health: 'Health',
+  education: 'Education',
+  housing: 'Housing',
+  defence: 'Defence',
+  welfare: 'Welfare',
+  infrastructure: 'Infrastructure',
+  climate: 'Climate',
+};
+
+export type TaxKey = 'income_tax' | 'corporate_tax' | 'vat';
+export const TAX_KEYS: TaxKey[] = ['income_tax', 'corporate_tax', 'vat'];
+export const TAX_LABELS: Record<TaxKey, string> = {
+  income_tax: 'Top income tax',
+  corporate_tax: 'Corporate tax',
+  vat: 'VAT / sales tax',
+};
+
+export interface Budget {
+  /** headline rates, % */
+  taxes: Record<TaxKey, number>;
+  /** programme spending, % of GDP */
+  spending: Record<SpendKey, number>;
+}
+
+export type BeliefKey = 'economy' | 'social' | 'immigration' | 'climate' | 'foreign';
+export const BELIEF_KEYS: BeliefKey[] = ['economy', 'social', 'immigration', 'climate', 'foreign'];
+export const BELIEF_LABELS: Record<BeliefKey, [string, string, string]> = {
+  economy: ['Economy', 'State-led', 'Free market'],
+  social: ['Social issues', 'Progressive', 'Traditional'],
+  immigration: ['Immigration', 'Open', 'Restrictive'],
+  climate: ['Climate', 'Act fast', 'Growth first'],
+  foreign: ['International', 'Integrationist', 'Sovereigntist'],
+};
+/** -100 (first pole) to +100 (second pole) */
+export type Beliefs = Record<BeliefKey, number>;
+
+export type GovSystem = 'parliamentary' | 'presidential';
+export type ElectoralSystem = 'pr' | 'fptp';
+export type EconomyType = 'industrial' | 'services' | 'agricultural' | 'resource' | 'tech';
+
+export interface Titles {
+  legislature: string; // Dáil Éireann
+  legislatureShort: string; // the Dáil
+  member: string; // TD
+  memberLong: string; // Teachta Dála
+  headOfGov: string; // Taoiseach
+  financeMinister: string; // Minister for Finance
+  questions: string; // Leaders' Questions
+  council: string; // county council
+  councillor: string; // councillor
+  oppositionLeader: string; // Leader of the Opposition
+  cabinet: string; // Cabinet
+  minister: string; // Minister
+  constituency: string; // constituency
+}
+
+export interface Region {
+  id: string;
+  name: string;
+  /** share of population, sums to ~1 */
+  pop: number;
+  /** -1 left to +1 right, relative lean */
+  lean: number;
+  /** 0..1 urbanisation, drives which groups dominate */
+  urban: number;
+}
+
+export type FlagLayout = 'v3' | 'h3' | 'h2' | 'nordic' | 'cross' | 'disc' | 'canton' | 'diagonal' | 'union' | 'stars' | 'chevron' | 'plain';
+
+export interface FlagSpec {
+  layout: FlagLayout;
+  colors: string[];
+  /** optional emblem */
+  emblem?: 'none' | 'star' | 'disc' | 'ring' | 'bar' | 'sun';
+  emblemColor?: string;
+}
+
+export interface LogoSpec {
+  shape: 'circle' | 'square' | 'rose' | 'tree' | 'star' | 'bars' | 'wave' | 'arrow' | 'leaf' | 'torch';
+  fg: string;
+  bg: string;
+  initials?: string;
+}
+
+export interface Party {
+  id: string;
+  name: string;
+  short: string;
+  color: string;
+  /** -100 left to +100 right */
+  econ: number;
+  /** -100 progressive to +100 conservative */
+  social: number;
+  /** vote share at start, % */
+  share: number;
+  /** seats held at start */
+  seats: number;
+  blurb: string;
+  isPlayer?: boolean;
+  founded?: boolean;
+  logo?: LogoSpec;
+  manifesto?: string;
+}
+
+export interface HistoricalOutcome {
+  headline: string;
+  summary: string;
+  /** what the real government did in the following years */
+  timeline: { year: number; text: string }[];
+  /** real values for the next years, aligned to start year + i */
+  series: Partial<Record<IndicatorKey, number[]>>;
+  realLeader: string;
+  fate: string;
+}
+
+export interface Country {
+  id: string;
+  name: string;
+  demonym: string;
+  flag: FlagSpec;
+  /** millions */
+  population: number;
+  /** nominal, USD billions */
+  gdpBn: number;
+  currency: string; // symbol
+  currencyCode: string;
+  system: GovSystem;
+  electoral: ElectoralSystem;
+  seats: number;
+  economy: EconomyType;
+  /** -100 left, +100 right */
+  publicLean: number;
+  tags: string[];
+  summary: string;
+  backstory?: string;
+  startYear: number;
+  baseline: Indicators;
+  budget: Budget;
+  /** total revenue at baseline, % GDP */
+  revenue: number;
+  /** long-run sustainable growth */
+  trendGrowth: number;
+  naturalUnemployment: number;
+  /** average effective interest on debt, % */
+  interestRate: number;
+  regions: Region[];
+  parties: Party[];
+  /** id of the party currently running the country */
+  governingPartyId: string;
+  titles: Titles;
+  /** years between general elections */
+  termYears: number;
+  source: string;
+  custom?: boolean;
+  historical?: HistoricalOutcome;
+}
+
+export type Phase = 'setup' | 'career' | 'government' | 'opposition' | 'ended';
+
+export type Background = 'teacher' | 'lawyer' | 'farmer' | 'business' | 'activist' | 'doctor' | 'journalist' | 'union' | 'soldier' | 'economist';
+
+export interface Ratings {
+  trust: number;
+  competence: number;
+  likeability: number;
+  recognition: number;
+}
+
+export interface Politician {
+  name: string;
+  gender: 'woman' | 'man' | 'unspecified';
+  age: number;
+  background: Background;
+  regionId: string;
+  beliefs: Beliefs;
+  partyId: string;
+  ratings: Ratings;
+}
+
+export type Rung = 'member' | 'councillor' | 'candidate' | 'backbencher' | 'frontbench' | 'minister' | 'leader' | 'head';
+
+export const RUNG_LABELS: Record<Rung, string> = {
+  member: 'Party member',
+  councillor: 'Councillor',
+  candidate: 'Selected candidate',
+  backbencher: 'Backbencher',
+  frontbench: 'Front bench',
+  minister: 'Minister',
+  leader: 'Party leader',
+  head: 'Head of government',
+};
+
+export type CharacterRole =
+  | 'opposition_leader'
+  | 'party_leader'
+  | 'rival'
+  | 'coalition_partner'
+  | 'journalist'
+  | 'other_leader'
+  | 'colleague';
+
+export interface Character {
+  id: string;
+  name: string;
+  role: CharacterRole;
+  title: string;
+  partyId?: string;
+  outlet?: string;
+  /** -100 left, +100 right */
+  econ: number;
+  social: number;
+  personality: string;
+  /** how they speak, for prompts */
+  voice: string;
+  ambition: number;
+  /** -100 hostile, +100 close ally */
+  relationship: number;
+  /** short facts this character remembers about the player, newest last */
+  memory: string[];
+  redLines?: string[];
+  factionId?: string;
+  /** support among MPs, used for leadership contests */
+  mpBase?: number;
+  active: boolean;
+}
+
+export interface Faction {
+  id: string;
+  name: string;
+  stance: string;
+  /** share of parliamentary party */
+  strength: number;
+  leaderId?: string;
+}
+
+export interface Newspaper {
+  id: string;
+  name: string;
+  slant: 'left' | 'right' | 'centre' | 'business' | 'tabloid';
+  style: string;
+}
+
+export interface Precedent {
+  country: string;
+  year: string;
+  what_happened: string;
+}
+
+export interface Effect {
+  indicator: IndicatorKey;
+  delta: number;
+  range: [number, number];
+  lag_years: number;
+}
+
+export interface DecisionReview {
+  id: string;
+  year: number;
+  summary: string;
+  source: 'text' | 'budget' | 'event';
+  precedents: Precedent[];
+  effects: Effect[];
+  group_approval: { group: GroupKey; delta: number }[];
+  confidence: 'low' | 'medium' | 'high';
+  review: string;
+  winners: string[];
+  losers: string[];
+  fiscal_cost_bn: number;
+  /** -1..1, the AI's estimate of how well the decision fits the country's situation */
+  score: number;
+}
+
+export interface PipelineItem {
+  id: string;
+  decisionId: string;
+  summary: string;
+  indicator: IndicatorKey;
+  delta: number;
+  range: [number, number];
+  /** calendar year in which the effect lands */
+  landsYear: number;
+  /** filled once applied */
+  realised?: number;
+}
+
+export interface YearRecord {
+  year: number;
+  indicators: Indicators;
+  approval: number;
+  groups: Record<GroupKey, number>;
+  polls: Record<string, number>;
+  ratings: Ratings;
+  /** whether the player was running the country this year */
+  inPower: boolean;
+}
+
+export interface PollPoint {
+  label: string;
+  t: number;
+  shares: Record<string, number>;
+  approval: number;
+}
+
+export interface SocialPost {
+  id: string;
+  name: string;
+  handle: string;
+  persona: string;
+  text: string;
+  stance: 'for' | 'against' | 'mixed';
+  likes: number;
+  t: number;
+}
+
+export interface FrontPage {
+  paperId: string;
+  paper: string;
+  slant: string;
+  headline: string;
+  standfirst: string;
+  body: string;
+  secondary: string[];
+}
+
+export interface EventChoice {
+  id: string;
+  label: string;
+  detail: string;
+}
+
+export interface GameEvent {
+  id: string;
+  kind: string;
+  title: string;
+  description: string;
+  severity: 'minor' | 'major' | 'crisis';
+  choices: EventChoice[];
+  year: number;
+  /** immediate, deterministic shock already applied by the engine */
+  shock?: Partial<Indicators>;
+  resolved?: { choice: string; text: string };
+}
+
+export interface CareerEntry {
+  t: number;
+  label: string;
+  title: string;
+  detail: string;
+  kind: 'election' | 'office' | 'contest' | 'event' | 'scandal' | 'loss';
+  won?: boolean;
+}
+
+export interface ElectionSeatResult {
+  id: string;
+  name: string;
+  regionId: string;
+  seats: number;
+  winners: string[];
+  shares: Record<string, number>;
+  /** for the player's own seat */
+  isPlayer?: boolean;
+}
+
+export interface ElectionResult {
+  id: string;
+  kind: 'local' | 'general' | 'leadership' | 'confidence';
+  label: string;
+  t: number;
+  shares: Record<string, number>;
+  seats: Record<string, number>;
+  totalSeats: number;
+  constituencies: ElectionSeatResult[];
+  playerWonSeat?: boolean;
+  outcome: string;
+}
+
+export interface Scandal {
+  id: string;
+  year: number;
+  title: string;
+  story: string;
+  severity: number;
+  fromDecision?: string;
+}
+
+export interface ConversationLine {
+  speaker: string;
+  role: string;
+  text: string;
+  isPlayer?: boolean;
+  /** e.g. audience reaction change, or assessment note */
+  note?: string;
+  meter?: number;
+}
+
+export interface ConversationRecord {
+  id: string;
+  mode: ConversationMode;
+  t: number;
+  title: string;
+  lines: ConversationLine[];
+  score?: ConversationScore;
+}
+
+export type ConversationMode = 'interview' | 'debate' | 'questions' | 'focus_group';
+
+export interface ConversationScore {
+  overall: number; // 0..100
+  verdict: string;
+  headline: string;
+  deltas: Partial<Ratings>;
+  approval: number;
+  best_moment: string;
+  worst_moment: string;
+}
+
+export interface Pledge {
+  id: string;
+  text: string;
+  status: 'open' | 'kept' | 'broken';
+}
+
+export interface FocusPersona {
+  id: string;
+  name: string;
+  age: number;
+  occupation: string;
+  regionId: string;
+  vote: string;
+  bio: string;
+}
+
+export interface NewsItem {
+  id: string;
+  t: number;
+  label: string;
+  source: string;
+  text: string;
+  tone: 'good' | 'bad' | 'neutral';
+}
