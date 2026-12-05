@@ -19,6 +19,7 @@ import { coalitionOptions } from '../engine/elections';
 import { calibrate, overallApproval, regionApproval, restingApproval } from '../engine/politics';
 import { clamp, makeRng, type Rng } from '../engine/rng';
 import { pollContext, tickLabel } from './selectors';
+import { ensureDefaults } from './systems';
 import type { CareerState, GameState, StartMode } from './state';
 
 export const BACKGROUNDS: Record<Background, { label: string; blurb: string; strengths: string; weaknesses: string; ratings: Partial<Ratings>; funds: number; favour: number; local: number; media: number }> = {
@@ -279,7 +280,7 @@ export function newGame(opts: NewGameOptions): GameState {
     flags: {},
   };
 
-  const state: GameState = {
+  const state = {
     v: 1,
     id: `run_${seed.toString(36)}`,
     seed,
@@ -336,7 +337,7 @@ export function newGame(opts: NewGameOptions): GameState {
     calib: {},
     momentum: opts.path === 'found' ? { 'player-party': 0.4 } : {},
     memberSupportHistory: [],
-  };
+  } as GameState;
   state.office = officeTitle(state);
   const head = state.characters.find((c) => c.partyId === country.governingPartyId && c.role !== 'rival' && c.role !== 'colleague');
   state.gov.headName = rung === 'head' ? player.name : head?.name ?? 'The government';
@@ -357,5 +358,5 @@ export function newGame(opts: NewGameOptions): GameState {
   // calibrate against the live poll context so the opening polls match real ones exactly
   const { calib: _ignored, ...ctx } = pollContext(state);
   state.calib = calibrate(ctx);
-  return state;
+  return ensureDefaults(state);
 }
