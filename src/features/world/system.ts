@@ -68,6 +68,7 @@ registerSystem({
         pressure_groups: s.pressure.map((g) => ({ name: g.name, mood: Math.round(g.mood), influence: g.influence })),
         protests_this_year: s.protests.filter((p) => p.active).map((p) => p.title),
         accepted_donations: s.donations.filter((d) => d.status === 'accepted' && !d.exposed).map((d) => d.donor),
+        donor_campaign_funds_thousands: world(s).campaignBonus.funds || undefined,
         referendum: ref ? { question: ref.question, poll_yes: ref.yesPoll } : undefined,
       },
     };

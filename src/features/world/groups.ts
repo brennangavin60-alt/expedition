@@ -190,13 +190,13 @@ function reactionOf(s: GameState, g: PressureGroup, ctx: YearCtx): { impact: num
   const b = ctx.before;
   const nb = s.country.baseline;
   if (g.id === 'union') {
-    add('Prices running ahead of pay', -Math.max(0, b.inflation - 4) * 0.6);
-    add('Unemployment above where it started', -Math.max(0, b.unemployment - nb.unemployment) * 0.8);
+    add('Prices running ahead of pay', -clamp(b.inflation - 4, 0, 8) * 0.6);
+    add('Unemployment above where it started', -clamp(b.unemployment - nb.unemployment, 0, 5) * 0.8);
   }
   if (g.id === 'business') {
     add('A weak economy', b.gdp_growth < 0.5 ? -1 : 0);
     add('Strong growth', b.gdp_growth > 3 ? 0.8 : 0);
-    add('Inflation squeezing costs', -Math.max(0, b.inflation - 5) * 0.3);
+    add('Inflation squeezing costs', -clamp(b.inflation - 5, 0, 8) * 0.3);
   }
   if (g.id === 'housing') add('House prices rising fast', -Math.max(0, b.house_prices - 8) * 0.25);
   // demands met or ignored
@@ -204,7 +204,7 @@ function reactionOf(s: GameState, g: PressureGroup, ctx: YearCtx): { impact: num
     const r = askMet(ctx, a.key, a.dir);
     a.met = r.met;
     if (r.met) add(`Demand met: ${askLabel(a.key, a.dir)}`, 3);
-    else if (r.opposite) add(`Went the other way: did not ${askLabel(a.key, a.dir)}`, -2);
+    else if (r.opposite) add(`Unmet demand: ${askLabel(a.key, a.dir)}`, -2);
   }
   const impact = reasons.reduce((t, r) => t + r.value, 0);
   return { impact, reasons: reasons.sort((a, b2) => Math.abs(b2.value) - Math.abs(a.value)).slice(0, 6) };
@@ -235,7 +235,8 @@ export function reactGroups(s: GameState, ctx: YearCtx) {
     g.influence = clamp(round(g.influence + (g.mood > 30 ? 1 : g.mood < -40 ? -1 : 0), 0), 10, 95);
     const limit = g.kind === 'union' ? -35 : g.kind === 'business' ? -45 : -40;
     if (g.mood <= limit && (impact < 0 || g.mood <= -60)) {
-      const p = g.mood <= -60 ? 1 : clamp(0.3 + (limit - g.mood) / 60 + g.influence / 300, 0, 0.95);
+      const struckLast = s.protests.some((x) => x.groupId === g.id && x.year === ctx.year - 1);
+      const p = g.mood <= -60 ? 1 : clamp(0.3 + (limit - g.mood) / 60 + g.influence / 300, 0, 0.95) * (struckLast ? 0.5 : 1);
       if (rng.chance(p)) candidates.push({ g, severity: limit - g.mood, impact, reasons });
     }
   }
@@ -245,7 +246,7 @@ export function reactGroups(s: GameState, ctx: YearCtx) {
     const region = rng.chance(0.55) ? regions.find((r) => r.id === g.regionId) ?? regions[0] : regions.reduce((best, r) => (regionWeight(g, r) * (0.6 + rng.next()) > regionWeight(g, best) * 0.8 ? r : best), regions[0]);
     const strike = g.kind === 'union' || g.kind === 'business';
     const popK = s.country.population * 1000 * region.pop;
-    const rate = clamp(0.002 + (severity / 100) * 0.012, 0.002, 0.02) * (0.6 + g.influence / 100) * (strike ? 2.5 : 1);
+    const rate = clamp(0.002 + (severity / 100) * 0.012, 0.002, 0.02) * (0.6 + g.influence / 100) * (strike ? 3.5 : 2.5);
     const size = g.kind === 'business' ? 0 : Math.max(1, Math.round(popK * rate));
     const cause = reasons.filter((r) => r.value < 0)[0]?.label ?? 'a run of decisions they dislike';
     const title = protestTitle(g, strike, region, cause);
