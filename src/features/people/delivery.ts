@@ -23,7 +23,7 @@ export const KIND_LABEL: Record<ProgrammeKind, string> = {
 const INHERENT: Record<ProgrammeKind, number> = { it: 0.75, housing: 0.6, infrastructure: 0.6, defence: 0.55, health: 0.5, climate: 0.5, reform: 0.45, education: 0.3, other: 0.3, welfare: 0.15 };
 
 const KEYWORDS: [ProgrammeKind, RegExp][] = [
-  ['it', /\b(it|digital|software|portal|database|e-?government|online system|computer|platform)\b/i],
+  ['it', /\bIT (system|project|programme|upgrade)\b|\b(digital|software|portal|database|e-?government|online system|computer|platform)\b/i],
   ['housing', /\b(hous\w*|homes?|rents?|planning|dwellings?|apartments?|affordable)\b/i],
   ['health', /\b(health\w*|hospitals?|nurses?|doctors?|clinics?|medical|waiting lists?|nhs|gp)\b/i],
   ['climate', /\b(climate|carbon|renewables?|retrofit\w*|wind|solar|emissions?|net.?zero|insulation|heat pumps?|energy transition)\b/i],
@@ -45,13 +45,15 @@ export interface Classified {
 /** Decides whether a decision is a programme that has to be delivered, and what sort. Tax changes and cuts are not. */
 export function classify(s: GameState, summary: string, source: DecisionReview['source'], costBn = 0): Classified | null {
   const text = summary.trim();
-  if (source === 'budget') {
-    if (/^(Raise|Cut) .*(rate|VAT)/i.test(text)) return null;
-    const m = /^Increase (\w+) spending.*\((-?[\d.]+)% → (-?[\d.]+)% of GDP\)/i.exec(text);
-    if (!m || !(SPEND_KEYS as string[]).includes(m[1])) return null;
-    const kind = SPEND_KIND[m[1] as SpendKey];
-    return { kind, costPct: Math.max(0, Number(m[3]) - Number(m[2])), name: `${KIND_LABEL[kind]} spending increase` };
+  // the budget panel's own wording, recognised whichever way the preflight labelled it
+  if (/^(Raise|Cut) .*(rate|VAT)/i.test(text) && source !== 'text') return null;
+  const bm = /^(Increase|Cut) (\w+) spending.*\((-?[\d.]+)% → (-?[\d.]+)% of GDP\)/i.exec(text);
+  if (bm && (SPEND_KEYS as string[]).includes(bm[2])) {
+    if (bm[1].toLowerCase() === 'cut') return null;
+    const kind = SPEND_KIND[bm[2] as SpendKey];
+    return { kind, costPct: Math.max(0, Number(bm[4]) - Number(bm[3])), name: `${KIND_LABEL[kind]} spending increase` };
   }
+  if (source === 'budget') return null;
   if (/^(response to ".*": )?(cut|scrap|abolish|repeal|freeze|end|reduce|lower)\b/i.test(text.replace(/^Response to "[^"]*": /, '')) && !/\b(plan|programme|scheme|build)\b/i.test(text)) return null;
   const probe = responsePart(text);
   const hit = KEYWORDS.find(([, re]) => re.test(probe));
