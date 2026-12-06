@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { electionDue, startElectionNight } from '../../game/flow';
-import { go, useGame } from '../../game/store';
+import { go, update, useGame } from '../../game/store';
+import { elSys, readEl } from './state';
 import { Button, Tabs } from '../../ui/kit';
 import { Flag } from '../../ui/emblems';
 import { CandidatesTab } from './CandidatesTab';
@@ -15,7 +16,18 @@ type Tab = 'manifesto' | 'trail' | 'candidates';
 export function CampaignScreen() {
   const g = useGame();
   const [tab, setTab] = useState<Tab>('manifesto');
-  const [st, setSt] = useState<ManifestoState>({ drafts: [], report: null, published: false });
+  const saved = readEl(g).draft;
+  const [st, setSt] = useState<ManifestoState>({ drafts: saved?.year === g.gov.nextElectionYear ? saved.drafts : [], report: null, published: false });
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    update((s) => {
+      elSys(s).draft = { year: s.gov.nextElectionYear, drafts: st.drafts };
+    });
+  }, [st.drafts]);
   const due = electionDue(g);
   const found = g.career.path === 'found';
   const used = totals(allocOf(g));
