@@ -1,5 +1,8 @@
 import type { Character, ConversationMode, ConversationScore } from '../../shared/types';
-import { uid } from '../engine/rng';
+import { makeRng, uid } from '../engine/rng';
+import { makeNames } from '../engine/names';
+import { outletByName, shiftOutlet } from '../features/media/outlets';
+import { mediaOf } from '../features/media/state';
 import { api, withFallback } from './api';
 import { addNews, remember } from './common';
 import { aiContext, charBrief, headOfGovernment, latestPoll, leaderOf, tickLabel } from './selectors';
@@ -48,6 +51,10 @@ export function modeLabel(mode: ConversationMode, g: Pick<GameState, 'country'>)
       return g.country.titles.questions;
     case 'focus_group':
       return 'Focus group';
+    case 'press_conference':
+      return 'Press conference';
+    case 'negotiation':
+      return 'Negotiation';
     default:
       return 'Private meeting';
   }
@@ -55,6 +62,10 @@ export function modeLabel(mode: ConversationMode, g: Pick<GameState, 'country'>)
 
 export function meterLabels(mode: ConversationMode): { label: string; left: string; right: string } {
   switch (mode) {
+    case 'press_conference':
+      return { label: 'The room', left: 'Hostile', right: 'Impressed' };
+    case 'negotiation':
+      return { label: 'Deal prospects', left: 'Far apart', right: 'Close' };
     case 'questions':
       return { label: 'Chamber', left: 'Hostile', right: 'Behind you' };
     case 'focus_group':
