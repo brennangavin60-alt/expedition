@@ -48,7 +48,7 @@ export function CampaignScreen() {
         <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
           <Flag spec={g.country.flag} width={34} />
           <div>
-            <span className="eyebrow">Election year {g.gov.nextElectionYear}</span>
+            
             <h1>The campaign</h1>
             <p className="sub">
               {due ? `${g.country.titles.legislature} has been dissolved. ` : ''}

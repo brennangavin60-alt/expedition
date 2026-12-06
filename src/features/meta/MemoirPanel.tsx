@@ -42,7 +42,7 @@ export function MemoirPanel() {
 
   return (
     <Panel
-      eyebrow="Biography"
+     
       title="Memoir"
       actions={
         text && !busy ? (
@@ -71,7 +71,7 @@ export function MemoirPanel() {
         <div className="col" style={{ gap: 10 }}>
           <p className="muted">A chapter of political biography about your career: third person, from the record, with the numbers as they were.</p>
           <div>
-            <Button variant="primary" onClick={write}>
+            <Button variant="secondary" onClick={write}>
               Write my memoir chapter
             </Button>
           </div>

@@ -379,7 +379,7 @@ function QuestionsMode({ g, spec, narrow }: { g: GameState; spec: ChamberSpec; n
     );
   return (
     <ChamberView spec={spec} placed={placed} members={members} partyName={partyNamer(g)} focus={react ? null : focus} speakingId={react ? null : speaker?.id} risen={react?.ids} bubbles={react?.bubbles}>
-      <Header g={g} kicker={`${g.country.titles.legislature} · live`} title={conv.title} />
+      <Header g={g} kicker={g.country.titles.legislature} title={conv.title} />
       {react && <div className={`ch-murmur is-${react.kind}`}>{react.kind === 'cheer' ? 'Cheers from the benches' : 'Uproar on the benches'}</div>}
       <div className="ch-meter num" title="How the exchange is landing">
         <span>House</span>

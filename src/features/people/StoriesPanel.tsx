@@ -11,7 +11,7 @@ export function StoriesPanel() {
   const g = useGame();
   const list = activeStories(g).sort((a, b) => b.lastBeatYear - a.lastBeatYear).slice(0, 5);
   return (
-    <Panel eyebrow="Running across the years" title="Developing stories">
+    <Panel title="Developing stories">
       {list.length === 0 ? (
         <Empty>No storylines yet. Rivals, scandals, coalition partners and old decisions build over several years.</Empty>
       ) : (

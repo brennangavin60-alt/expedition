@@ -25,7 +25,7 @@ interface Step {
 
 const STEPS: Step[] = [
   { rank: 0, target: '.main .page-head', title: 'Your briefing', text: 'Every year starts here: what happened, who is pushing you and what is coming. Read the events, then decide what to do about them.' },
-  { rank: 0, target: '[data-tour="nav-decisions"]', title: 'Open Decisions', text: 'Decisions is where you act. Open it to write this year’s package.', action: { label: 'Open Decisions', run: () => go('decisions') } },
+  { rank: 0, target: '[data-tour="nav-year"]', title: 'This year', text: 'This year is where you act: read the briefing, then decide.', action: { label: 'Decide', run: () => go('decisions') } },
   { rank: 1, target: '[data-tour="decisions-text"]', title: 'Say it in plain words', text: 'Write what you want to do, for example “build 8,000 social homes a year”. The fiscal council turns it into costed decisions and finds real precedents for each one.' },
   { rank: 1, target: '.gv-budget', title: 'Or move a slider', text: 'Taxes and spending are set here. The marker shows last year’s level, and the deficit gap updates as you drag.' },
   { rank: 1, target: '[data-tour="send"]', title: 'Send it to cabinet', text: 'Nothing is law yet. Your advisers, coalition partners and the whips read the package first, and the vote is counted in seats.' },
@@ -116,7 +116,7 @@ export function Tutorial() {
           </Button>
           <span className="grow" />
           {step.action ? (
-            <Button variant="primary" size="sm" onClick={step.action.run}>
+            <Button variant="secondary" size="sm" onClick={step.action.run}>
               {step.action.label}
             </Button>
           ) : (

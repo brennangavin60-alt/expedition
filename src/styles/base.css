@@ -5,13 +5,15 @@
   --font-display: 'Playfair Display', 'Source Serif 4', Georgia, serif;
   /* broadcast display face for big moments: turns, results, headlines */
   --font-big: 'Big Shoulders Display', 'Public Sans', system-ui, sans-serif;
-  --glow-accent: 0 0 18px rgba(245, 183, 0, 0.35), 0 0 2px rgba(245, 183, 0, 0.6);
-  --glass: rgba(9, 14, 27, 0.78);
-  --glass-2: rgba(14, 21, 38, 0.72);
-  --blur: blur(18px) saturate(1.25);
 
-  --r-1: 3px;
-  --r-2: 6px;
+  --r: 8px;
+  --r-1: var(--r);
+  --r-2: var(--r);
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 16px;
+  --s4: 24px;
+  --s5: 32px;
   --gap: 16px;
   --sidebar: 224px;
   --topbar: 56px;
@@ -23,16 +25,16 @@
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  /* a command centre at night: near-black navy, lit by data */
-  --bg: #050912;
-  --bg-2: #0b1222;
-  --bg-3: #111a2e;
-  --bg-4: #19243c;
-  --line: #1a2540;
-  --line-2: #2a3a5c;
-  --text: #eef1f8;
-  --text-2: #a3adc4;
-  --text-3: #66728f;
+  /* neutral dark base; colour comes from data, parties and the one primary action */
+  --bg: #101114;
+  --bg-2: #16181c;
+  --bg-3: #1e2025;
+  --bg-4: #282b31;
+  --line: #2b2e34;
+  --line-2: #3b3f46;
+  --text: #ececee;
+  --text-2: #a9acb3;
+  --text-3: #7a7e86;
   --accent: #f5b700;
   --accent-text: #f5b700;
   --accent-ink: #15120a;
@@ -41,7 +43,7 @@
   --neg: #e8664f;
   --pos-soft: rgba(92, 186, 138, 0.14);
   --neg-soft: rgba(232, 102, 79, 0.14);
-  --band: rgba(160, 190, 255, 0.1);
+  --band: rgba(255, 255, 255, 0.08);
   --paper: #f3efe4;
   --paper-ink: #1b1a17;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.03) inset;
@@ -89,8 +91,8 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-ui);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -104,10 +106,10 @@ h4 {
   letter-spacing: -0.01em;
   line-height: 1.2;
 }
-h1 { font-family: var(--font-big); font-weight: 800; font-size: 40px; letter-spacing: 0.01em; text-transform: uppercase; line-height: 0.95; }
-.display { font-family: var(--font-big); font-weight: 800; letter-spacing: 0.01em; text-transform: uppercase; }
-h2 { font-size: 20px; }
-h3 { font-size: 15px; }
+h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.015em; }
+.display { font-family: var(--font-big); font-weight: 800; letter-spacing: 0.01em; }
+h2 { font-size: 21px; }
+h3 { font-size: 17px; }
 p { margin: 0; }
 
 a { color: inherit; }
@@ -136,11 +138,13 @@ select {
   letter-spacing: -0.02em;
 }
 
+/* a small label above a heading: sentence case, never spaced out or capitalised */
 .eyebrow {
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
   color: var(--text-3);
 }
 

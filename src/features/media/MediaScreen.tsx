@@ -13,15 +13,13 @@ export function MediaScreen() {
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">The press</div>
           <h1>Media</h1>
-          <p className="sub">Each outlet's latest front page, how it treats you, and the press room. Open the newsstand pages to read them in full.</p>
         </div>
       </div>
       <div className="md-col">
         <OutletsPanel />
         {ruling && <PressRoom />}
-        <Panel eyebrow="Archive" title="Front pages by year">
+        <Panel title="Front pages by year">
           {years.length === 0 ? (
             <Empty>No front pages yet. They appear after the first year's results.</Empty>
           ) : (

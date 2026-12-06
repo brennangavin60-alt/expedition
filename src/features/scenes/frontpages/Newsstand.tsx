@@ -37,7 +37,6 @@ function Sheet({ paper, page, year, country, full }: { paper: Newspaper; page?: 
   return (
     <article className={cls}>
       <header className="fp-mast">
-        {look === 'screen' && <span className="fp-live num">{paper.kind === 'broadcaster' ? 'ON AIR' : 'LIVE'}</span>}
         <span className="fp-name">{paper.name}</span>
         <span className="fp-meta num">
           {country} · {year + 1}

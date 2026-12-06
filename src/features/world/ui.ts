@@ -26,6 +26,6 @@ registerNav({
 registerNav({ id: 'referendum', label: 'Referendum', icon: 'vote', order: 59, show: inOffice, badge: (g) => (activeReferendum(g) ? '1' : undefined) });
 
 registerSlot('briefing.side', { id: 'world-referendum', order: 28, component: ReferendumNudge, show: inOffice });
-registerSlot('briefing.side', { id: 'world-diplomacy', order: 32, component: DiplomacyNudge, show: inOffice });
-registerSlot('briefing.side', { id: 'world-pressure', order: 34, component: PressurePanel, show: inOffice });
+registerSlot('decisions.side', { id: 'world-diplomacy', order: 32, component: DiplomacyNudge, show: inOffice });
+registerSlot('decisions.side', { id: 'world-pressure', order: 34, component: PressurePanel, show: inOffice });
 registerSlot('results.main', { id: 'world-referendum-result', order: 25, component: ReferendumResult, show: (g) => inOffice(g) && g.referendums.some((r) => r.phase === 'done' && r.year === g.gov.lastResults?.year) });

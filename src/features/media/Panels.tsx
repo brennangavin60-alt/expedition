@@ -43,7 +43,7 @@ export function PressRoom() {
   const back = g.phase === 'government' ? 'briefing' : 'opposition';
 
   return (
-    <Panel eyebrow="Press and speeches" title="Press room">
+    <Panel title="Press room">
       <div className="md-offer">
         <Button icon="megaphone" disabled={heldPress || noAp || busy !== null} onClick={hold}>
           {heldPress ? 'Press conference held this year' : <>Hold a press conference <span className="faint">(1 action)</span></>}
@@ -52,7 +52,7 @@ export function PressRoom() {
           {canGive(g, 'conference') ? 'Give the conference speech' : 'Conference speech given this year'}
         </Button>
         {electionDue(g) && canGive(g, 'election_launch') && (
-          <Button icon="vote" variant="primary" disabled={busy !== null} onClick={() => startSpeech('election_launch', { returnTo: back })}>
+          <Button icon="vote" variant="secondary" disabled={busy !== null} onClick={() => startSpeech('election_launch', { returnTo: back })}>
             Launch your election campaign
           </Button>
         )}
@@ -70,7 +70,7 @@ export function BudgetSpeechOffer() {
   const given = !canGive(g, 'budget');
   const last = mediaOf(g).speeches.find((s) => s.occasion === 'budget' && s.year === g.year);
   return (
-    <Panel eyebrow="Budget day" title="Present the package">
+    <Panel title="Present the package">
       <div className="md-offer">
         <p className="muted">A clear budget speech moves the press and the groups most affected. A vague one gives the opposition its line.</p>
         <Button icon="mic" disabled={given || busy !== null} onClick={() => startSpeech('budget', { returnTo: 'decisions' })}>
@@ -88,7 +88,7 @@ export function OutletsPanel() {
   const heads = new Map((g.frontPages ?? []).map((f) => [f.paperId, f.headline]));
   const nameOf = (id: string) => g.newspapers.find((n) => n.id === id)?.name ?? id;
   return (
-    <Panel eyebrow="The press" title="Outlets and how they treat you" actions={<Button size="sm" icon="megaphone" onClick={() => go(g.phase === 'government' ? 'briefing' : 'opposition')}>Press room</Button>}>
+    <Panel title="Outlets and how they treat you" actions={<Button size="sm" icon="megaphone" onClick={() => go(g.phase === 'government' ? 'briefing' : 'opposition')}>Press room</Button>}>
       {g.newspapers.length === 0 ? (
         <Empty>No outlets yet.</Empty>
       ) : (

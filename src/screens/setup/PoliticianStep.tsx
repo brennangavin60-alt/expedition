@@ -56,7 +56,7 @@ export function PoliticianStep({ draft, country, mode, onChange, onBack, onNext 
 
       <div className="sx-you">
         <div className="col" style={{ gap: 16 }}>
-          <Panel eyebrow="1" title="Identity">
+          <Panel title="Identity">
             <div className="col" style={{ gap: 14 }}>
               <label className="field">
                 <span>Name</span>
@@ -96,7 +96,7 @@ export function PoliticianStep({ draft, country, mode, onChange, onBack, onNext 
             </div>
           </Panel>
 
-          <Panel eyebrow="2" title="Background">
+          <Panel title="Background">
             <div className="sx-bgs" role="radiogroup" aria-label="Background">
               {(Object.keys(BACKGROUNDS) as Background[]).map((k) => {
                 const b = BACKGROUNDS[k];
@@ -120,7 +120,7 @@ export function PoliticianStep({ draft, country, mode, onChange, onBack, onNext 
         </div>
 
         <aside className="sx-you-side">
-          <Panel eyebrow="3" title="Core beliefs">
+          <Panel title="Core beliefs">
             <div className="col" style={{ gap: 14 }}>
               {BELIEF_KEYS.map((k) => (
                 <Bipolar key={k} label={BELIEF_LABELS[k][0]} poles={[BELIEF_LABELS[k][1], BELIEF_LABELS[k][2]]} value={p.beliefs[k]} onChange={(v) => onChange({ beliefs: { ...p.beliefs, [k]: v } })} format={beliefText(k)} />

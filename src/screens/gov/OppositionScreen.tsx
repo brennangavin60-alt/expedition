@@ -189,9 +189,6 @@ export function OppositionScreen() {
       <div className="page-head">
         <div>
           <h1>{`Leader of ${pp.name}`}</h1>
-          <div className="sub">
-            In opposition in {g.year}. Hold {g.gov.headName}&rsquo;s government to account, build your party&rsquo;s numbers and be ready when the country is.
-          </div>
         </div>
         <div className="row hs-ap" title="Action points left this year">
           <span className="eyebrow">Action points</span>
@@ -201,7 +198,7 @@ export function OppositionScreen() {
           <span className="num muted">
             {ap}/{g.career.maxAp}
           </span>
-          <Button variant={ap === 0 ? 'primary' : 'secondary'} iconRight="chevron" loading={ending} onClick={endYear}>
+          <Button variant="secondary" iconRight="chevron" loading={ending} onClick={endYear}>
             {forced ? 'Go to the country' : 'End the year'}
           </Button>
         </div>
@@ -277,7 +274,7 @@ export function OppositionScreen() {
 
       <div className="grid g-main">
         <div className="col" style={{ gap: 'var(--gap)', minWidth: 0 }}>
-          <Panel title="This year" eyebrow="Your actions">
+          <Panel title="This year">
             <div className="hs-actions">
               <Action
                 icon="mic"
@@ -303,7 +300,7 @@ export function OppositionScreen() {
                   <div className="hs-form">
                     <textarea rows={3} value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="e.g. Ring-fence a third of the windfall for a public housing build, paid for by closing the landlord tax relief." />
                     <div className="hs-form-row">
-                      <Button size="sm" variant="primary" disabled={ap < 1} onClick={launchPolicy}>
+                      <Button size="sm" variant="secondary" disabled={ap < 1} onClick={launchPolicy}>
                         Launch policy
                       </Button>
                     </div>
@@ -324,7 +321,7 @@ export function OppositionScreen() {
                   <div className="hs-form">
                     <input type="text" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Policy to test (optional)" />
                     <div className="hs-form-row">
-                      <Button size="sm" variant="primary" disabled={ap < 2} onClick={runFocusGroup}>
+                      <Button size="sm" variant="secondary" disabled={ap < 2} onClick={runFocusGroup}>
                         Convene the panel
                       </Button>
                     </div>
@@ -348,7 +345,7 @@ export function OppositionScreen() {
             </div>
           </Panel>
 
-          <Panel title="The government's record" eyebrow="What you are running against">
+          <Panel title="The government's record">
             {hist.length < 2 ? (
               <Empty>Not enough years on the books to show a trend.</Empty>
             ) : (
@@ -377,7 +374,7 @@ export function OppositionScreen() {
         </div>
 
         <div className="col" style={{ gap: 'var(--gap)', minWidth: 0 }}>
-          <Panel title="Election" eyebrow="Countdown">
+          <Panel title="Election">
             <div className="hs-countdown">
               <span className="num hs-countdown-n">{forced ? 'Now' : yearsToElection}</span>
               {!forced && <span className="muted">{yearsToElection === 1 ? 'year' : 'years'} to the next {t.legislatureShort} election ({g.gov.nextElectionYear})</span>}
@@ -385,7 +382,7 @@ export function OppositionScreen() {
             </div>
           </Panel>
 
-          <Panel title="In the news" eyebrow="Recent coverage">
+          <Panel title="In the news">
             {g.news.length === 0 ? (
               <Empty>Quiet so far.</Empty>
             ) : (

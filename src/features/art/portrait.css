@@ -11,7 +11,7 @@
   isolation: isolate;
   background: linear-gradient(160deg, var(--pt-color), var(--pt-bg) 90%);
   border: 1px solid color-mix(in srgb, var(--pt-color) 70%, transparent);
-  box-shadow: 0 0 calc(var(--pt-size) * 0.25) -4px color-mix(in srgb, var(--pt-color) 55%, transparent);
+  
   vertical-align: middle;
 }
 .portrait-mono {
@@ -22,10 +22,8 @@
   place-items: center;
   font-family: 'Big Shoulders Display', 'IBM Plex Mono', sans-serif;
   font-weight: 800;
-  letter-spacing: 0.02em;
   line-height: 1;
   color: #fff;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7), 0 0 12px rgba(0, 0, 0, 0.35);
   transition: opacity 0.4s;
 }
 .portrait.is-photo .portrait-mono { opacity: 0; }

@@ -253,7 +253,6 @@ export function WorldScreen() {
     <div className="page ec-page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">The world</div>
           <h1>How you compare</h1>
           <p className="sub">
             Ranked on average position across growth, unemployment, inflation, debt, deficit and inequality: <strong>{ordinal(place)} of {rows.length}</strong>.
@@ -271,7 +270,7 @@ export function WorldScreen() {
           />
         )}
       </div>
-      <Panel eyebrow="Where you stand" title="Six measures">
+      <Panel title="Six measures">
         <div className="grid g-3 ec-strips">
           {LEAGUE_KEYS.map((k) => (
             <Strip key={k} rows={rows} k={k} />
@@ -300,7 +299,7 @@ export function LeaguePanel() {
   const best = ranks[0];
   const worst = ranks[ranks.length - 1];
   return (
-    <Panel eyebrow="Against the world" title="League table">
+    <Panel title="League table">
       <div className="spread">
         <div>
           <div className="ec-big num">{ordinal(place)}</div>

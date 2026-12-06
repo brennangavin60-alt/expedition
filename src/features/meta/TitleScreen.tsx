@@ -4,8 +4,8 @@ import { useSettings } from '../../game/settings';
 import { useStore } from '../../game/store';
 import { tickLabel } from '../../game/selectors';
 import { Flag } from '../../ui/emblems';
-import { Button, Modal, Tag } from '../../ui/kit';
-import { dailyScenario, startDaily, todayUtc } from './daily';
+import { Button, Modal } from '../../ui/kit';
+import { dailyScenario, startDaily } from './daily';
 import { loadRuns } from './runs';
 import { useShell, openPage } from './shell';
 import './meta.css';
@@ -32,40 +32,25 @@ export function TitleScreen() {
   const [confirmNew, setConfirmNew] = useState(false);
   const [dailyOpen, setDailyOpen] = useState(false);
   const runs = loadRuns().length;
-  const daily = dailyScenario();
 
   const resume = game && !game.ended;
   const label = game ? `${game.player.name}, ${game.country.name} ${tickLabel(game)}` : '';
 
   return (
     <div className="mt-title">
-      <header className="mt-title-top">
-        <span />
-        <div className="row">
-          <Button variant="ghost" size="sm" icon={theme === 'dark' ? 'sun' : 'moon'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme" />
-        </div>
-      </header>
-
       <main id="main" className="mt-title-main">
-        <section className="mt-title-hero">
-          <BrandMark large />
-          <h1 className="mt-pitch">Think you could run a country?</h1>
-          <p className="muted mt-sub">
-            Mandate is a political career and government simulator. Make the decisions, see what the numbers do, and find out which of your ideas would have worked.
-          </p>
-        </section>
+        <BrandMark large />
+        <h1 className="mt-pitch">Think you could run a country?</h1>
 
         <nav className="mt-menu" aria-label="Start">
           {resume && (
-            <MenuRow n="01" title="Continue" meta={label} onClick={() => setView('play')} primary  />
+            <Button variant="primary" size="lg" onClick={() => setView('play')}>
+              Continue
+            </Button>
           )}
-          <MenuRow
-            n={resume ? '02' : '01'}
-            title="New career"
-            meta={game && !resume ? 'Your last career has ended.' : game ? 'Start a new run. This replaces your current save.' : 'Start as a nobody, or skip to the top, or face a real crisis.'}
-            onClick={() => (resume && !confirmNew ? setConfirmNew(true) : setView('setup'))}
-            primary={!resume}
-          />
+          <Button variant={resume ? 'secondary' : 'primary'} size="lg" onClick={() => (resume && !confirmNew ? setConfirmNew(true) : setView('setup'))}>
+            New career
+          </Button>
           {confirmNew && (
             <div className="mt-confirm" role="alert">
               <span>Starting a new career replaces your saved game. Export it first from the game menu if you want to keep it.</span>
@@ -77,48 +62,37 @@ export function TitleScreen() {
               </Button>
             </div>
           )}
-          <MenuRow n={resume ? '03' : '02'} title="Daily challenge" meta={`${todayUtc()}: ${daily.country.name}${daily.mode === 'historical' ? ` ${daily.country.startYear}` : ''}. Same start for everyone today.`} onClick={() => setDailyOpen(true)} />
-          <MenuRow n={resume ? '04' : '03'} title="Quick-start" meta="Jump to a crisis briefing, election night, a no-confidence vote or a TV debate." onClick={() => setView('quick')} />
+          <Button variant="secondary" size="lg" onClick={() => setDailyOpen(true)}>
+            Daily challenge
+          </Button>
+          <Button variant="secondary" size="lg" onClick={() => setView('quick')}>
+            Quick-start
+          </Button>
         </nav>
-      </main>
+        {resume && <p className="faint mt-resume">{label}</p>}
 
-      <footer className="mt-title-foot">
-        <div className="row wrap" style={{ gap: 4 }}>
-          <Button variant="ghost" size="sm" icon="gear" onClick={() => openPage('settings')}>
+        <div className="mt-links">
+          <button type="button" className="mt-link" onClick={() => openPage('settings')}>
             Settings
-          </Button>
-          <Button variant="ghost" size="sm" icon="trophy" onClick={() => openPage('runs')}>
+          </button>
+          <button type="button" className="mt-link" onClick={() => openPage('runs')}>
             Past runs{runs ? ` (${runs})` : ''}
-          </Button>
-          <Button variant="ghost" size="sm" icon="scales" onClick={() => openPage('about')}>
-            About and methodology
-          </Button>
+          </button>
+          <button type="button" className="mt-link" onClick={() => openPage('about')}>
+            About
+          </button>
+          <button type="button" className="mt-link" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+            {theme === 'dark' ? 'Light theme' : 'Dark theme'}
+          </button>
         </div>
-        <div className="row wrap faint mt-foot-note">
-          {demo && <Tag tone="accent">Demo mode: no AI calls</Tag>}
-          <span>Predictions are ranges based on precedent, never certainties.</span>
-        </div>
-      </footer>
+        {demo && <p className="faint">Demo mode: no AI calls</p>}
+      </main>
 
       <DailyModal open={dailyOpen} onClose={() => setDailyOpen(false)} />
     </div>
   );
 }
 
-function MenuRow({ n, title, meta, onClick, primary }: { n: string; title: string; meta: string; onClick: () => void; primary?: boolean }) {
-  return (
-    <button type="button" className={`mt-row ${primary ? 'is-primary' : ''}`} onClick={onClick}>
-      <span className="num faint mt-row-n">{n}</span>
-      <span className="mt-row-body">
-        <strong>{title}</strong>
-        <span className="muted">{meta}</span>
-      </span>
-      <span className="mt-row-go" aria-hidden>
-        {'→'}
-      </span>
-    </button>
-  );
-}
 
 function DailyModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [name, setName] = useState('');

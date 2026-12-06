@@ -47,7 +47,7 @@ export function CapitalMeter({ compact = false }: { compact?: boolean }) {
 export function CapitalPanel() {
   const g = useGame();
   return (
-    <Panel eyebrow="Standing in the party and the house" title="Political capital">
+    <Panel title="Political capital">
       <CapitalMeter />
       <div className="divider" />
       <div className="pl-costs">
@@ -218,7 +218,7 @@ export function WhipPanel() {
   const mps = roster.filter((r) => r.status === 'against' || r.status === 'wavering').reduce((t, r) => t + r.weight, 0);
   const deals = parliament(g).deals.filter((d) => d.status === 'open');
   return (
-    <Panel eyebrow="Your own benches" title={mps ? `${mps} MPs are wavering` : 'The party is behind you'}>
+    <Panel title={mps ? `${mps} MPs are wavering` : 'The party is behind you'}>
       <p className="muted pl-small" style={{ marginBottom: 10 }}>
         These are the colleagues the whips are worried about. Each can be won over once per vote. Votes recount as you go.
       </p>
@@ -468,7 +468,7 @@ export function WhatIfPanel() {
     }
   };
   return (
-    <Panel eyebrow="Before you sign" title="What if?">
+    <Panel title="What if?">
       <p className="muted pl-small" style={{ marginBottom: 10 }}>
         Ask for a preview of what this package is likely to do. {st.left > 0 ? `You have ${st.left} of ${COST.whatIfFree} free previews left this term.` : `Your ${COST.whatIfFree} free previews this term are used. Each further preview costs ${COST.whatIf} political capital.`} Asking again about the same package is free.
       </p>
@@ -490,7 +490,7 @@ export function VotingRecord() {
   const g = useGame();
   const p = parliament(g);
   return (
-    <Panel eyebrow="Your term so far" title="Voting record">
+    <Panel title="Voting record">
       {p.history.length === 0 ? (
         <p className="faint pl-small">No votes yet. Each year’s programme is put to the house and recorded here.</p>
       ) : (

@@ -6,7 +6,7 @@ import type { Difficulty } from '../../shared/types';
 interface Settings {
   /** answer every AI call from pre-written responses, with no network */
   demo: boolean;
-  /** synthesised sound effects, on by default */
+  /** synthesised sound effects, off by default */
   sound: boolean;
   /** default difficulty for new games */
   difficulty: Difficulty;
@@ -26,7 +26,7 @@ export const useSettings = create<Settings>()(
   persist(
     (set) => ({
       demo: false,
-      sound: true,
+      sound: false,
       difficulty: 'realistic',
       voice: true,
       tutorial: true,
@@ -35,7 +35,14 @@ export const useSettings = create<Settings>()(
       fast: false,
       set: (patch) => set(patch),
     }),
-    { name: 'mandate.settings.v1', storage: createJSONStorage(() => localStorage), partialize: ({ set: _s, ...rest }) => rest },
+    {
+      name: 'mandate.settings.v1',
+      version: 1,
+      // v0 stored the old sound-on default; reset it once (a deliberate choice looks identical).
+      migrate: (state, version) => (version < 1 ? { ...(state as object), sound: false } : state) as Settings,
+      storage: createJSONStorage(() => localStorage),
+      partialize: ({ set: _s, ...rest }) => rest,
+    },
   ),
 );
 export const getSettings = () => useSettings.getState();

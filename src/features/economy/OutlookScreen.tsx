@@ -137,7 +137,7 @@ function CivilServiceNote({ g, o, horizon }: { g: GameState; o: Outlook; horizon
     };
   }, [key]);
   return (
-    <Panel eyebrow="Treasury note" title="The civil service view" actions={offline ? <Tag>Written offline</Tag> : undefined}>
+    <Panel title="The civil service view" actions={offline ? <Tag>Written offline</Tag> : undefined}>
       {text === null ? (
         <div aria-busy="true" aria-label="Treasury is drafting the note">
           <div className="ec-skel" style={{ width: '92%' }} />
@@ -175,7 +175,6 @@ export function OutlookScreen() {
     <div className="page ec-page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Treasury</div>
           <h1>Long-term outlook</h1>
           <p className="sub">What today&apos;s policies do to debt, pensions, housing and emissions over the next {horizon} years. Nothing new is decided in this projection. Shaded areas show where 8 in 10 simulated futures land.</p>
         </div>
@@ -217,7 +216,7 @@ export function OutlookScreen() {
 
       <CivilServiceNote g={g} o={o} horizon={horizon} />
 
-      <Panel eyebrow="Summary" title="Where each measure stands">
+      <Panel title="Where each measure stands">
         <div style={{ overflowX: 'auto' }}>
           <table className="ec-table ec-summary">
             <thead>
@@ -256,7 +255,7 @@ export function OutlookScreen() {
         {o.climateApplies ? (
           <ChartCard title="Emissions against target" sub="start year = 100" name="Emissions index against the climate target" band={o.emissions} horizon={horizon} target={o.emissionsTarget} targetLabel="Target pathway" yFormat={pct} />
         ) : (
-          <Panel eyebrow="Climate" title="No national target in this period">
+          <Panel title="No national target in this period">
             <p className="muted">{o.climateNote}</p>
           </Panel>
         )}

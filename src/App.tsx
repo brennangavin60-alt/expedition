@@ -19,6 +19,7 @@ import { ParliamentScreen } from './screens/gov/ParliamentScreen';
 import { ElectionNightScreen } from './screens/election/ElectionNightScreen';
 import { OppositionScreen } from './screens/gov/OppositionScreen';
 import { TimelineScreen } from './screens/gov/TimelineScreen';
+import { EconomyScreen } from './screens/gov/EconomyScreen';
 import { Slot, getScreen, navItems } from './ui/slots';
 import { BrandMark, TitleScreen } from './features/meta/TitleScreen';
 import { ShortcutsHost } from './features/meta/Shortcuts';
@@ -38,42 +39,11 @@ const SCREENS: Record<string, ComponentType> = {
   election: ElectionNightScreen,
   opposition: OppositionScreen,
   timeline: TimelineScreen,
+  economy: EconomyScreen,
 };
 
 /** Screens that take over the whole viewport. */
 const FULLSCREEN = new Set(['election', 'legacy']);
-
-interface NavItem {
-  id: string;
-  label: string;
-  icon: IconName;
-  badge?: string;
-}
-
-/** Core items plus anything features registered; registered items slot in by order (core items are 10, 20, 30…). */
-function navFor(g: GameState): NavItem[] {
-  const core = coreNav(g).map((n, i) => ({ ...n, order: (i + 1) * 10 }));
-  const extra = navItems(g).map((n) => ({ id: n.id, label: typeof n.label === 'function' ? n.label(g) : n.label, icon: n.icon, badge: n.badge?.(g), order: n.order }));
-  return [...core, ...extra].sort((a, b) => a.order - b.order);
-}
-
-function coreNav(g: GameState): NavItem[] {
-  const common: NavItem[] = [
-    { id: 'popularity', label: 'Popularity', icon: 'popularity' },
-    { id: 'parliament', label: g.country.titles.legislatureShort.replace(/^the /, '').replace(/^\w/, (c) => c.toUpperCase()), icon: 'parliament' },
-    { id: 'timeline', label: 'Timeline', icon: 'timeline' },
-  ];
-  if (g.phase === 'government') {
-    return [
-      { id: 'briefing', label: 'Briefing', icon: 'briefing', badge: g.gov.step === 'briefing' ? String(g.events.filter((e) => e.year === g.year).length || '') || undefined : undefined },
-      { id: 'decisions', label: 'Decisions', icon: 'decisions' },
-      { id: 'results', label: 'Results', icon: 'results' },
-      ...common,
-    ];
-  }
-  if (g.phase === 'opposition') return [{ id: 'opposition', label: 'Opposition', icon: 'flag' }, { id: 'party', label: 'Party', icon: 'party' }, ...common];
-  return [{ id: 'career', label: 'Career', icon: 'career' }, { id: 'party', label: 'Party', icon: 'party' }, ...common];
-}
 
 export function App() {
   const game = useStore((s) => s.game);
@@ -114,7 +84,7 @@ export function App() {
   return (
     <>
       <SkipLink />
-      <CommandShell g={game} nav={navFor(game)} screenId={screenId} menu={<MenuButton />}>
+      <CommandShell g={game} screenId={screenId} menu={<MenuButton />}>
         <div className={full ? 'cc-full' : undefined}>
           <Screen />
         </div>

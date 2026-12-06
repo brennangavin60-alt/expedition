@@ -3,7 +3,7 @@
 import { COUNTRIES } from '../src/data/countries';
 import '../src/features/elections/system';
 import { allocOf, buildSlate, candidatePool, defaultAlloc, regionShift, saveAlloc } from '../src/features/elections/campaign';
-import { recordVsRhetoric } from '../src/features/elections/compass';
+import { recordVsRhetoric } from '../src/features/elections/compass-model';
 import { costOffline } from '../src/features/elections/costing';
 import { costManifesto, publishManifesto } from '../src/features/elections/manifesto';
 import { interpretPledge, pledgeMenu } from '../src/features/elections/pledges';

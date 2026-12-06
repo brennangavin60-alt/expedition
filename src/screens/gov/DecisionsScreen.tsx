@@ -88,13 +88,8 @@ export function DecisionsScreen() {
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">{g.year} programme</div>
-          <h1>{review ? 'Before you sign' : 'Decisions'}</h1>
-          <p className="sub">
-            {review
-              ? 'Your advisers, the whips and your partners have seen the package. Check the vote before you put it to the house.'
-              : `Say what you want to do in plain words, use the budget panel, or both. Everything is reviewed by the independent fiscal council against real precedents before it becomes law.`}
-          </p>
+          <h1>{review ? 'Sign' : 'Decide'}</h1>
+          {review && <p className="sub">Check the vote before you put it to {t.legislatureShort}.</p>}
         </div>
         <StepTrail step={g.gov.step} />
       </div>
@@ -117,17 +112,43 @@ export function DecisionsScreen() {
 
       {!working && !review && (
         <div className="grid g-main">
-          <div className="col" style={{ gap: 'var(--gap)' }}>
+          <div className="col" style={{ gap: 'var(--s4)' }}>
+            <div className="col gv-write" style={{ gap: 10 }}>
+              <label htmlFor="gv-free" className="gv-write-label">
+                What do you want to do this year?
+              </label>
+              <textarea
+                id="gv-free"
+                className="textarea gv-free"
+                data-tour="decisions-text"
+                rows={6}
+                value={g.draft.text}
+                placeholder={`For example: ${EXAMPLES[g.year % EXAMPLES.length]}`}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  update((s) => void (s.draft.text = v));
+                }}
+              />
+              <div className="row wrap gv-chips">
+                {EXAMPLES.map((x) => (
+                  <button key={x} type="button" className="gv-example" onClick={() => update((s) => void (s.draft.text = s.draft.text ? `${s.draft.text}\n${x}` : x))}>
+                    {x.split(',')[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {events.length > 0 && (
-              <Panel eyebrow="Events this year" title="Your response">
-                <div className="col" style={{ gap: 22 }}>
+              <section className="gv-section">
+                <h2>Needs a decision</h2>
+                <div className="col" style={{ gap: 24 }}>
                   {events.map((e) => {
                     const r = g.draft.responses[e.id];
                     return (
                       <div key={e.id} className="col" style={{ gap: 8 }}>
                         <div className="row">
-                          <Tag tone={e.severity === 'crisis' ? 'neg' : e.severity === 'major' ? 'accent' : 'neutral'}>{e.severity}</Tag>
                           <strong>{e.title}</strong>
+                          {e.severity === 'crisis' && <Tag tone="neg">Crisis</Tag>}
                         </div>
                         <p className="muted gv-note">{e.description}</p>
                         <div className="gv-choices">
@@ -156,46 +177,21 @@ export function DecisionsScreen() {
                     );
                   })}
                 </div>
-              </Panel>
+              </section>
             )}
-
-            <Panel eyebrow="Free text" title="What do you want to do?">
-              <div className="col" style={{ gap: 10 }}>
-                <textarea
-                  className="textarea gv-free" data-tour="decisions-text"
-                  rows={5}
-                  value={g.draft.text}
-                  placeholder={`e.g. ${EXAMPLES[g.year % EXAMPLES.length]}`}
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    update((s) => void (s.draft.text = v));
-                  }}
-                />
-                <div className="row wrap faint gv-note">
-                  Try:
-                  {EXAMPLES.map((x) => (
-                    <button key={x} type="button" className="gv-example" onClick={() => update((s) => void (s.draft.text = s.draft.text ? `${s.draft.text}\n${x}` : x))}>
-                      {x.split(',')[0]}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </Panel>
 
             <BudgetPanel />
           </div>
 
           <div className="col gv-sticky" style={{ gap: 'var(--gap)' }}>
-            <Panel eyebrow="Queued for signing" title="The package">
+            <section className="gv-package-box">
+              <h2>Your package</h2>
               <Package />
-              <div className="divider" />
               <Button variant="primary" size="lg" iconRight="chevron" onClick={prepare} data-tour="send" style={{ width: '100%' }}>
                 Send to cabinet
               </Button>
-              <p className="faint gv-note" style={{ marginTop: 8 }}>
-                Next: adviser comments, coalition demands and a vote count in {t.legislatureShort}. Nothing is final until you sign.
-              </p>
-            </Panel>
+              <p className="faint gv-note">Advisers, partners and whips see it next. Nothing is final until you sign.</p>
+            </section>
             <Slot name="decisions.side" g={g} />
           </div>
         </div>
@@ -236,18 +232,28 @@ function BudgetPanel() {
   const after = fiscalPicture(g.country, b, g.indicators, rec);
   const diff = after.deficit - before.deficit;
   const changed = JSON.stringify(base) !== JSON.stringify(b);
+  const [open, setOpen] = useState(changed);
   return (
-    <Panel
-      eyebrow="Budget panel"
-      title="Taxes and spending"
-      actions={
-        changed ? (
-          <Button size="sm" variant="ghost" icon="back" onClick={() => update((s) => void (s.draft.budget = structuredClone(s.lastBudget)))}>
-            Reset
+    <section className="gv-section">
+      <div className="spread">
+        <h2>Taxes and spending</h2>
+        <div className="row">
+          {changed && (
+            <Button size="sm" variant="ghost" icon="back" onClick={() => update((s) => void (s.draft.budget = structuredClone(s.lastBudget)))}>
+              Reset
+            </Button>
+          )}
+          <Button size="sm" variant="ghost" onClick={() => go('budget')}>
+            Full budget
           </Button>
-        ) : null
-      }
-    >
+          <Button size="sm" variant="secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+            {open ? 'Hide sliders' : 'Adjust'}
+          </Button>
+        </div>
+      </div>
+      {!open && <p className="muted gv-note">{changed ? `Changed. Deficit ${before.deficit.toFixed(1)}% to ${after.deficit.toFixed(1)}% of GDP.` : 'Unchanged from last year.'}</p>}
+      {open && (
+      <>
       <div className="gv-budget">
         <div className="col" style={{ gap: 14 }}>
           <div className="eyebrow">Headline tax rates</div>
@@ -300,7 +306,9 @@ function BudgetPanel() {
             : `${diff > 0 ? 'Adds' : 'Saves'} about ${fmtMoney(g, pctToBn(g.country, Math.abs(diff)))} a year before growth effects. Revenue falls off at very high rates.`}
         </div>
       </div>
-    </Panel>
+      </>
+      )}
+    </section>
   );
 }
 
@@ -315,11 +323,10 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
   return (
     <div className="grid g-main">
       <div className="col" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow={`${decisions.length} decision${decisions.length === 1 ? '' : 's'}`} title="What you are signing">
+        <Panel title={`What you are signing (${decisions.length})`}>
           <ol className="gv-package">
             {pf.decisions.map((d, i) => (
               <li key={i}>
-                <span className="num faint">{String(i + 1).padStart(2, '0')}</span>
                 <span className="grow">{d.summary}</span>
                 {Math.abs(d.cost_bn) > 0.01 && (
                   <span className={`num ${d.cost_bn > 0 ? 'neg' : 'pos'}`}>
@@ -335,7 +342,7 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
         <WhipPanel />
 
         {partners.length > 0 && (
-          <Panel eyebrow="Coalition" title="Partner demands">
+          <Panel title="Partner demands">
             <div className="col" style={{ gap: 12 }}>
               {partners.map(({ party, leader }) => {
                 const c = pf.coalition.find((x) => x.partyId === party.id);
@@ -364,10 +371,10 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
           </Panel>
         )}
 
-        <Panel eyebrow="Private office" title="Your advisers">
+        <Panel title="Your advisers">
           <div className="gv-transcript">
             <Advisor name={t.financeMinister} role="Finance" text={pf.advisors.finance} />
-            <Advisor name="Social policy adviser" role="Distribution and services" text={pf.advisors.social} />
+            <Advisor name="Social policy adviser" role="Who wins and loses" text={pf.advisors.social} />
             <Advisor name="Chief whip" role="Party management" text={pf.advisors.party_whip} />
           </div>
         </Panel>
@@ -377,18 +384,18 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
       </div>
 
       <div className="col gv-sticky pl-first" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow={`Estimated vote in ${t.legislatureShort}`} title={passes ? 'Likely to pass' : 'Likely to fall'}>
+        <Panel title={passes ? 'Likely to pass' : 'Likely to fall'}>
           <VoteCount
             g={g}
             after={
               <div className="col" style={{ gap: 8 }}>
                 <Button variant="primary" size="lg" icon="edit" onClick={onSign} data-tour="sign" style={{ width: '100%' }}>
-                  {passes ? 'Sign into law' : 'Put it to the house anyway'}
+                  {passes ? 'Sign into law' : 'Put it to a vote anyway'}
                 </Button>
                 {!passes && <p className="neg gv-note">If the vote is lost, last year's budget rolls over, approval takes a hit, rivals in your own party smell blood and the opposition may table a motion of no confidence.</p>}
                 <VoteActions />
                 <Button variant="ghost" icon="back" onClick={onBack}>
-                  Back to the drafting table
+                  Back to Decide
                 </Button>
                 <CapitalMeter compact />
               </div>

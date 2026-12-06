@@ -130,7 +130,7 @@ export function CareerScreen() {
               {g.career.ap}/{g.career.maxAp}
             </span>
           </div>
-          <Button variant={g.career.ap === 0 ? 'primary' : 'secondary'} iconRight="chevron" onClick={doEnd} loading={working} disabled={!!event || !!busy}>
+          <Button variant="secondary" iconRight="chevron" onClick={doEnd} loading={working} disabled={!!event || !!busy}>
             End season
           </Button>
         </div>
@@ -150,7 +150,7 @@ export function CareerScreen() {
 
       <div className="cr-layout">
         <aside className="cr-side">
-          <Panel eyebrow={g.career.path === 'found' ? 'Your party' : 'Career'} title="The ladder">
+          <Panel title="The ladder">
             <Ladder g={g} />
           </Panel>
         </aside>
@@ -192,7 +192,7 @@ export function CareerScreen() {
 
         <aside className="cr-aside">
           <StatsPanel g={g} />
-          <Panel eyebrow="Calendar" title="Coming up">
+          <Panel title="Coming up">
             <div className="col" style={{ gap: 0 }}>
               {upcoming(g).map((u) => (
                 <div key={u.id} className="cr-up">
@@ -205,7 +205,7 @@ export function CareerScreen() {
               ))}
             </div>
           </Panel>
-          <Panel eyebrow="Notebook" title="Recent">
+          <Panel title="Recent">
             {g.career.log.length === 0 ? (
               <Empty>Nothing yet. Pick an action.</Empty>
             ) : (
@@ -313,7 +313,7 @@ function StatsPanel({ g }: { g: GameState }) {
     { label: 'Likeability', v: r.likeability },
   ];
   return (
-    <Panel eyebrow="Standing" title="Your numbers">
+    <Panel title="Your numbers">
       <div className="col" style={{ gap: 11 }}>
         <div className="spread cr-stat-funds">
           <span>Funds</span>
@@ -444,7 +444,7 @@ function PostPanel({ busy, onClose, onResult }: { busy: boolean; onClose: () => 
   };
 
   return (
-    <Panel eyebrow="1 action point" title="Write a post" actions={<Button variant="ghost" size="sm" icon="x" onClick={onClose} aria-label="Close" />}>
+    <Panel title="Write a post" actions={<Button variant="ghost" size="sm" icon="x" onClick={onClose} aria-label="Close" />}>
       <div className="cr-post">
         {!out && (
           <>
@@ -557,7 +557,7 @@ function IssuePanel({ g, issue, busy, onResult }: { g: GameState; issue: NonNull
 
 function FactionPanel({ g, onDone, onClose }: { g: GameState; onDone: (r: ActionResult | null) => void; onClose: () => void }) {
   return (
-    <Panel eyebrow="1 action point" title="Join a faction" actions={<Button variant="ghost" size="sm" icon="x" onClick={onClose} aria-label="Close" />}>
+    <Panel title="Join a faction" actions={<Button variant="ghost" size="sm" icon="x" onClick={onClose} aria-label="Close" />}>
       <div className="col" style={{ gap: 12 }}>
         {g.factions.map((f) => {
           const lead = g.characters.find((c) => c.id === f.leaderId);
@@ -618,7 +618,7 @@ function MotionPanel({ g, onDone, onClose }: { g: GameState; onDone: (r: ActionR
 function DealPanel({ g, onClose }: { g: GameState; onClose: () => void }) {
   const partners = dealPartners(g);
   return (
-    <Panel eyebrow="1 action point" title="Deal with a colleague" actions={<Button variant="ghost" size="sm" icon="x" onClick={onClose} aria-label="Close" />}>
+    <Panel title="Deal with a colleague" actions={<Button variant="ghost" size="sm" icon="x" onClick={onClose} aria-label="Close" />}>
       <div className="col" style={{ gap: 12 }}>
         {partners.length === 0 && <Empty>Nobody to talk to yet.</Empty>}
         {partners.map(({ character: c, purpose }) => (

@@ -70,7 +70,7 @@ function Rows({ g, v, side, title }: { g: GameState; v: BudgetView; side: Line['
   const total = side === 'revenue' ? v.now.revenue : v.now.spending;
   const totalThen = side === 'revenue' ? v.then.revenue : v.then.spending;
   return (
-    <Panel eyebrow={side === 'revenue' ? 'Where the money comes from' : 'Where the money goes'} title={title}>
+    <Panel title={title}>
       <table className="ec-table">
         <thead>
           <tr>
@@ -146,7 +146,6 @@ function BudgetBody() {
         <div>
           <div className="eyebrow">{g.phase === 'government' ? 'Treasury' : "The government's books"}</div>
           <h1>The budget</h1>
-          <p className="sub">Where the money comes from, where it goes, and how that changed on {v.then.label}. Shares are % of GDP; amounts are in {g.country.currency}.</p>
         </div>
         <div className="row">
           {canDraft && (
@@ -213,7 +212,7 @@ function BudgetBody() {
         <Rows g={g} v={v} side="spend" title="Spending by department" />
       </div>
 
-      <Panel eyebrow="Changes" title={`What moved on ${v.then.label}`}>
+      <Panel title={`What moved on ${v.then.label}`}>
         {changedLines.length === 0 ? (
           <p className="muted">Nothing moved by more than 0.05% of GDP. The budget is the same shape as before.</p>
         ) : (

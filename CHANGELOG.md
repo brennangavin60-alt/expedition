@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased: simpler interface (branch `hoplite/akragas-294b2d54`)
+
+A pass to remove clutter and the generic "AI-generated" look. No feature or game logic was removed; every screen is still reachable. The rules are now the design section of `docs/BRIEF.md`.
+
+### Navigation and flow
+- The 13-item sidebar is now five places: Country, This year, Politics, World and History (`src/shell/sections.ts`). Everything else is a sub-tab: Economy, Outlook, Society and Citizens under Country; Polls, the legislature, Party, Cabinet, Promises and Media under Politics; Diplomacy under World; Timeline and League table under History. Budget, the referendum, speeches and conversations open in context.
+- The year is one path: Briefing → Decide → Sign → Results, with one step indicator. A full year takes 4 clicks plus typing (Decide, Send to cabinet, Sign into law, Next year). An election takes 1 click from the end of the count to the new term ("Govern with …").
+- Decide puts the decision box at the top with suggestions under it, then the events that need a response. Pressure-group offers and diplomatic issues moved from the briefing into Decide, so the briefing has no competing actions.
+- Badges only count things that need a response this turn.
+- New Economy screen (Country → Economy): every indicator once, with its sparkline and the Why? breakdown, plus public finances and pending effects. The briefing no longer repeats indicator cards; it shows what changed and what needs a decision.
+
+### Look
+- One sans-serif in sentence case. Uppercase, letter-spaced labels and numbering ("01 APPROVAL") are gone. Monospace is used only for numbers. The condensed display font is kept for the turn card, the election result headline, vote results and newspaper mastheads.
+- Amber marks only the one primary button on each screen and the player's own highlights. Toggles, selected chips, step indicators, tabs, the map and scene labels are neutral.
+- Fewer boxes: results, indicators, timeline entries, callouts and empty states are separated by spacing and one divider line instead of bordered panels. One radius, one border colour and a 4/8/16/24/32 spacing scale.
+- Removed decoration: fake HUD text (coordinates, seed, "LIVE"/"ON AIR"/"SCENE" tags), accent bars above cards, glows, grain and the globe's glow. The news bar only shows stories that are new and not repeated.
+- Sound is off by default. Existing saved settings are reset to off once, because a deliberate "on" could not be told apart from the old default.
+
+### Map
+- Flat, neutral grey land with thin borders and a legend for every lens: a sequential scale for things like unemployment, party colours for voting intention (the legend lists every party that leads a seat).
+- The ten lens buttons are now a dropdown with four quick options: Approval, Voting intention, Jobs and Housing. City labels are in sentence case and fewer.
+- On Country the map takes about two-thirds of the screen, with one panel on the right.
+
+### Title screen
+- Wordmark, "Think you could run a country?" and three buttons: New career, Daily challenge, Quick-start (Continue first when there is a save). Settings, Past runs, About and the theme are small text links. The map sits beside the menu instead of behind it.
+
+### Also
+- `scripts/elections-check.ts` imported the old `compass` module renamed on main; it now imports `compass-model`.
+- Verified: typecheck, production build, and the turn, core flow, elections, parliament and sim check scripts pass. Browser checks covered the title screen, all five places, the Jobs and Voting intention map lenses, a full year from Briefing to Next year, and election night through to forming a government. Light and dark themes were checked at 1440px, plus 390px mobile.
+
 ## Unreleased: interactive scenes (branch `hoplite/akragas-294b2d54`)
 
 Tabs where a map does not fit now show a code-drawn scene (SVG or canvas, no AI images) built from live game state. Docked pages and game logic are unchanged; scenes sit over the map area and the camera dives into the capital as one fades in. All motion is cut under reduced motion and shortened in the new Fast setting (Settings).

@@ -56,14 +56,11 @@ export function TimelineScreen() {
       <div className="page-head">
         <div>
           <h1>Timeline</h1>
-          <div className="sub">
-            Every office, election and crisis of your career, with the decisions you took and how they were judged.
-          </div>
         </div>
       </div>
 
       <div className="grid g-main">
-        <Panel title="Career" eyebrow={`${g.timeline.length} ${g.timeline.length === 1 ? 'entry' : 'entries'}`} actions={undefined}>
+        <Panel title="Career">
           <div className="hs-filter" style={{ marginBottom: 14 }}>
             <Tabs size="sm" tabs={FILTERS} value={filter} onChange={setFilter} />
           </div>
@@ -96,7 +93,7 @@ export function TimelineScreen() {
           )}
         </Panel>
 
-        <Panel title="Elections" eyebrow="Results">
+        <Panel title="Elections">
           {elections.length === 0 ? (
             <Empty>No elections contested yet.</Empty>
           ) : (
@@ -129,7 +126,7 @@ export function TimelineScreen() {
         </Panel>
       </div>
 
-      <Panel title="Decisions log" eyebrow={`${g.decisions.length} ${g.decisions.length === 1 ? 'decision' : 'decisions'}`}>
+      <Panel title="Decisions log">
         {decisions.length === 0 ? <Empty>No decisions signed yet. Each one is reviewed against historical precedent and filed here.</Empty> : <div>{decisions.map((d) => <DecisionRow key={d.id} d={d} />)}</div>}
       </Panel>
     </div>
