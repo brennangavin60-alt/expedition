@@ -1,4 +1,4 @@
-import type { GroupKey } from '../../../shared/types';
+import type { FrontPage, GroupKey } from '../../../shared/types';
 import type { GameState } from '../../game/state';
 
 export type SpeechOccasion = 'budget' | 'conference' | 'election_launch' | 'concession' | 'victory';
@@ -87,6 +87,8 @@ export interface MediaState {
   pending: PendingEffect[];
   log: OutletLogEntry[];
   negotiations: NegotiationResult[];
+  /** front pages of earlier years, by results year (the latest set lives in g.frontPages) */
+  frontArchive?: Record<number, FrontPage[]>;
 }
 
 export const mediaOf = (s: GameState): MediaState => {
@@ -101,3 +103,13 @@ export const mediaOf = (s: GameState): MediaState => {
 
 /** Most recent negotiation, for the world feature to read after a conversation of mode 'negotiation'. */
 export const lastNegotiation = (s: GameState) => mediaOf(s).negotiations[0];
+
+/** Every year's front pages, oldest first, with the current set included under its results year. */
+export function frontPageYears(s: GameState): { year: number; pages: FrontPage[] }[] {
+  const all: Record<number, FrontPage[]> = { ...(mediaOf(s).frontArchive ?? {}) };
+  if (s.frontPages?.length) all[s.gov.lastResults?.year ?? s.year] = s.frontPages;
+  return Object.keys(all)
+    .map(Number)
+    .sort((a, b) => a - b)
+    .map((year) => ({ year, pages: all[year] }));
+}
