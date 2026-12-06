@@ -281,3 +281,35 @@ export function Toasts() {
     </div>
   );
 }
+
+/** Loading placeholder: flat blocks that fade in and out. Use instead of spinners for content that is about to arrive. */
+export function Skeleton({ w = '100%', h = 14, lines, style, label = 'Loading' }: { w?: number | string; h?: number; lines?: number; style?: React.CSSProperties; label?: string }) {
+  if (lines && lines > 1) {
+    return (
+      <div className="skeleton-stack" role="status" aria-label={label} aria-busy="true" style={style}>
+        {Array.from({ length: lines }, (_, i) => (
+          <span key={i} className="skeleton" style={{ width: i === lines - 1 ? '62%' : '100%', height: h }} />
+        ))}
+      </div>
+    );
+  }
+  return <span className="skeleton" role="status" aria-label={label} aria-busy="true" style={{ width: w, height: h, ...style }} />;
+}
+
+/** On/off switch with a visible label, for settings. */
+export function Toggle({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode; disabled?: boolean }) {
+  return (
+    <div className="toggle-row">
+      <div className="col" style={{ gap: 2, minWidth: 0 }}>
+        <span className="toggle-label" id={`tg-${String(label)}`}>
+          {label}
+        </span>
+        {hint && <span className="faint toggle-hint">{hint}</span>}
+      </div>
+      <button type="button" role="switch" aria-checked={checked} aria-label={typeof label === 'string' ? label : undefined} disabled={disabled} className={`toggle ${checked ? 'is-on' : ''}`} onClick={() => onChange(!checked)}>
+        <i />
+        <span className="toggle-state">{checked ? 'On' : 'Off'}</span>
+      </button>
+    </div>
+  );
+}
