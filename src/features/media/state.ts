@@ -24,7 +24,7 @@ export interface SpeechResult {
   social: { name: string; handle: string; text: string; stance: 'for' | 'against' | 'mixed' }[];
   citizen: { name: string; place: string; text: string } | null;
   /** labelled effects that were applied, shown on screen */
-  effects: { label: string; value: number; unit: string }[];
+  effects: { label: string; value: number; unit: string; group?: 'press' }[];
 }
 
 export interface ActiveSpeech {
