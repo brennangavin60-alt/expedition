@@ -157,7 +157,7 @@ export function CitizensRow() {
   const moved = rows.reduce((t, x) => t + x.log.life.length, 0);
   return (
     <Panel
-      eyebrow="Five lives"
+     
       title={`How ${r.year} landed for ordinary people`}
       actions={
         <Button variant="ghost" size="sm" iconRight="chevron" onClick={() => go('citizens')}>

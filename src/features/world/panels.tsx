@@ -24,7 +24,7 @@ export function PressurePanel() {
   const sorted = [...g.pressure].sort((a, b) => a.mood - b.mood);
   return (
     <Panel
-      eyebrow="Who is watching"
+     
       title="Pressure groups"
       actions={
         <Button variant="ghost" size="sm" onClick={() => go('society')}>
@@ -61,7 +61,7 @@ export function PressurePanel() {
               They want: {d.interest} A donor scandal follows if you pay them back.
             </span>
             <div className="wd-don-actions">
-              <Button size="sm" variant="primary" onClick={() => update((s) => answerDonation(s, d.id, true))}>
+              <Button size="sm" variant="secondary" onClick={() => update((s) => answerDonation(s, d.id, true))}>
                 Accept
               </Button>
               <Button size="sm" variant="secondary" onClick={() => update((s) => answerDonation(s, d.id, false))}>
@@ -84,10 +84,10 @@ export function DiplomacyNudge() {
   if (!all.length) return null;
   return (
     <Panel
-      eyebrow="Foreign affairs"
+     
       title={open.length ? `${open.length} on the table` : 'Diplomacy settled'}
       actions={
-        <Button variant={open.length ? 'primary' : 'ghost'} size="sm" onClick={() => go('diplomacy')}>
+        <Button variant={open.length ? 'secondary' : 'ghost'} size="sm" onClick={() => go('diplomacy')}>
           {open.length ? 'Answer' : 'View'}
         </Button>
       }
@@ -114,7 +114,7 @@ export function ReferendumNudge() {
       eyebrow={r.calledBy === 'required' ? 'Required by the constitution' : 'Referendum under way'}
       title={r.question}
       actions={
-        <Button variant="primary" size="sm" onClick={() => go('referendum')}>
+        <Button variant="secondary" size="sm" onClick={() => go('referendum')}>
           Campaign
         </Button>
       }
@@ -135,7 +135,7 @@ export function ReferendumResult() {
   const won = side === 'neutral' ? undefined : r.result.passed === (side === 'yes');
   return (
     <Panel
-      eyebrow="Referendum"
+     
       title={`${r.result.passed ? 'Yes' : 'No'} wins ${Math.max(r.result.yes, 100 - r.result.yes).toFixed(1)}%`}
       actions={
         <Button variant="secondary" size="sm" onClick={() => go('referendum')}>

@@ -91,7 +91,7 @@ export function DonationRow({ d, compact }: { d: Donation; compact?: boolean }) 
             <p className="wd-note">If you take it, the party's next campaign has more money. If a later decision looks like it pays the donor back, the press may find out, and that is a scandal with your name on it.</p>
           )}
           <div className="wd-don-actions">
-            <Button variant="primary" size="sm" onClick={() => update((s) => answerDonation(s, d.id, true))}>
+            <Button variant="secondary" size="sm" onClick={() => update((s) => answerDonation(s, d.id, true))}>
               Accept
             </Button>
             <Button variant="secondary" size="sm" onClick={() => update((s) => answerDonation(s, d.id, false))}>
@@ -121,9 +121,7 @@ export function SocietyScreen() {
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Beyond parliament</div>
           <h1>Society</h1>
-          <p className="sub">Unions, business, farmers, campaigners and churches judge every decision. Ignore them for long and they stop asking nicely.</p>
         </div>
       </div>
 
@@ -137,7 +135,7 @@ export function SocietyScreen() {
         </div>
       )}
 
-      <Panel eyebrow="Strikes and protests" title="Where it is happening">
+      <Panel title="Where it is happening">
         <div className="wd-mapwrap">
           <div>
             <ProtestMap regions={g.country.regions} approval={g.regions} protests={g.protests} year={g.year} />
@@ -181,7 +179,7 @@ export function SocietyScreen() {
         {active.length === 0 && <p className="wd-note" style={{ marginTop: 10 }}>Quiet this year.</p>}
       </Panel>
 
-      <Panel eyebrow="Lobbyists" title="Donations" actions={bonus.funds > 0 ? <Tag tone="accent">Campaign fund {fmtK(g, bonus.funds)}</Tag> : undefined}>
+      <Panel title="Donations" actions={bonus.funds > 0 ? <Tag tone="accent">Campaign fund {fmtK(g, bonus.funds)}</Tag> : undefined}>
         {offers.length === 0 && past.length === 0 && <Empty>No offers yet. Donors approach governments that look likely to win again.</Empty>}
         {offers.map((d) => (
           <DonationRow key={d.id} d={d} />

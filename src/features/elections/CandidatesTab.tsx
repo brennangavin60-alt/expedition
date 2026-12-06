@@ -68,7 +68,7 @@ export function CandidatesTab({ g }: { g: GameState }) {
 
   if (!found) {
     return (
-      <Panel eyebrow="Candidates" title="Your party picks its own">
+      <Panel title="Your party picks its own">
         <p className="muted">{g.parties.find((p) => p.id === g.playerPartyId)?.name} already has a candidate selection process. Only a party you founded asks you to recruit and place candidates.</p>
       </Panel>
     );
@@ -92,7 +92,7 @@ export function CandidatesTab({ g }: { g: GameState }) {
     <div className="grid g-main el-grid">
       <div className="col" style={{ gap: 'var(--gap)' }}>
         <Panel
-          eyebrow="Your slate"
+         
           title="Where you stand and how many run"
           actions={
             <span className="faint num">
@@ -163,7 +163,7 @@ export function CandidatesTab({ g }: { g: GameState }) {
       </div>
 
       <div className="col" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow="Recruits" title={`${pool.length} candidate${pool.length === 1 ? '' : 's'}`} actions={<Button size="sm" variant="secondary" disabled={!canRecruit} onClick={recruit}>Recruit one ({fmtK(g, RECRUIT_COST)})</Button>}>
+        <Panel title={`${pool.length} candidate${pool.length === 1 ? '' : 's'}`} actions={<Button size="sm" variant="secondary" disabled={!canRecruit} onClick={recruit}>Recruit one ({fmtK(g, RECRUIT_COST)})</Button>}>
           {pool.length === 0 ? (
             <Empty>No one has agreed to stand yet. Recruit from here or from the career screen. Without named candidates, a paper candidate fills each ballot you reach.</Empty>
           ) : (

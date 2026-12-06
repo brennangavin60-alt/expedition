@@ -328,7 +328,7 @@ function Chair({ spec, placed, label }: { spec: ChamberSpec; placed: Placed; lab
       )}
       <Figure x={west ? x + 4 : x} y={west ? y + 4 : y - 12} size={18} color="#d9b24a" lit />
       <text x={west ? x - 6 : x} y={west ? y + 72 : y + 44} textAnchor="middle" className="ch-chair-l num">
-        {label.toUpperCase()}
+        {label}
       </text>
     </g>
   );

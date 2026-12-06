@@ -1,5 +1,5 @@
-// The country, lit up in data. deck.gl over bundled boundaries: no tile server, works offline and in demo mode.
-import { AmbientLight, DirectionalLight, FlyToInterpolator, LightingEffect, MapView, WebMercatorViewport, type PickingInfo } from '@deck.gl/core';
+// The country as a flat data map. deck.gl over bundled boundaries: no tile server, works offline and in demo mode.
+import { FlyToInterpolator, MapView, WebMercatorViewport, type PickingInfo } from '@deck.gl/core';
 import { PathLayer, PolygonLayer, ScatterplotLayer, TextLayer } from '@deck.gl/layers';
 import { DeckGL } from '@deck.gl/react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -8,7 +8,8 @@ import type { GameState } from '../../game/state';
 import { constituencyCells, loadMap, type MapCell, type MapCity, type MapData } from './data';
 import { bbox, hash, rng, type Multi } from './geo';
 import { currentLocalPolling } from '../elections/campaign';
-import { hex, lensById, rampAt, type Marker, type RGB, type RegionReading } from './lenses';
+import { hex, landGrey, lensById, rampAt, type Marker, type RGB, type RegionReading } from './lenses';
+import { useStore } from '../../game/store';
 import { useMapUi } from './store';
 
 const reduced = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -19,13 +20,7 @@ interface Part {
 }
 const parts = (id: string, m: Multi): Part[] => m.map((p) => ({ id, polygon: p }));
 
-const lighting = new LightingEffect({
-  ambient: new AmbientLight({ color: [200, 210, 255], intensity: 0.85 }),
-  key: new DirectionalLight({ color: [255, 236, 200], intensity: 1.6, direction: [-2, -4, -6] }),
-  rim: new DirectionalLight({ color: [80, 120, 255], intensity: 0.6, direction: [3, 2, -2] }),
-});
 
-const ADDITIVE = { depthWriteEnabled: false, depthCompare: 'always', blend: true, blendColorOperation: 'add', blendColorSrcFactor: 'src-alpha', blendColorDstFactor: 'one', blendAlphaOperation: 'add', blendAlphaSrcFactor: 'one', blendAlphaDstFactor: 'one' } as const;
 
 type View = { longitude: number; latitude: number; zoom: number; pitch: number; bearing: number; transitionDuration?: number; transitionInterpolator?: FlyToInterpolator };
 
@@ -45,7 +40,6 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
   const box = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [view, setView] = useState<View | null>(null);
-  const [time, setTime] = useState(0);
   const lens = useMapUi((s) => s.lens);
   const hover = useMapUi((s) => s.hover);
   const selected = useMapUi((s) => s.selected);
@@ -53,6 +47,7 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
   const declared = useMapUi((s) => s.declared);
   const scene = useMapUi((s) => s.scene);
   const setHover = useMapUi((s) => s.setHover);
+  const theme = useStore((s) => s.theme);
   const select = useMapUi((s) => s.select);
 
   useEffect(() => {
@@ -87,7 +82,7 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
     if (pad.top + pad.bottom > size.h - 80) pad.top = pad.bottom = 20;
     const vp = new WebMercatorViewport({ width: size.w, height: size.h });
     const f = vp.fitBounds([[b[0], b[1]], [b[2], b[3]]], { padding: pad });
-    return { longitude: f.longitude, latitude: f.latitude - (b[3] - b[1]) * 0.08, zoom: f.zoom + extraZoom - 0.05, pitch: ambient ? 52 : 44, bearing: ambient ? 0 : -8, transitionDuration: reduced() ? 0 : duration, transitionInterpolator: new FlyToInterpolator({ speed: 1.4 }) };
+    return { longitude: f.longitude, latitude: f.latitude - (b[3] - b[1]) * 0.08, zoom: f.zoom + extraZoom - 0.05, pitch: ambient ? 28 : 18, bearing: 0, transitionDuration: reduced() ? 0 : duration, transitionInterpolator: new FlyToInterpolator({ speed: 1.4 }) };
   };
 
   // frame the country on load, resize, panel changes and on request
@@ -103,7 +98,7 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
     const r = map.regions.find((x) => x.id === selected);
     if (!r) return;
     const v = fit(bbox(r.multi), 0.2, 1600);
-    if (v) setView({ ...v, pitch: 50, bearing: -14 });
+    if (v) setView({ ...v, pitch: 24, bearing: 0 });
   }, [selected]);
 
   // a scene opening: the camera dives into the capital while the scene fades in; closing pulls back out
@@ -115,7 +110,7 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
       const cap = map.cities.find((c) => c.capital) ?? map.cities[0];
       const base = fit(map.box, 0, 0);
       if (!cap || !base) return;
-      setView({ ...base, longitude: cap.lon, latitude: cap.lat, zoom: base.zoom + 3.2, pitch: 64, bearing: -20, transitionDuration: reduced() ? 0 : 1100, transitionInterpolator: new FlyToInterpolator({ speed: 2 }) });
+      setView({ ...base, longitude: cap.lon, latitude: cap.lat, zoom: base.zoom + 3.2, pitch: 40, bearing: 0, transitionDuration: reduced() ? 0 : 1100, transitionInterpolator: new FlyToInterpolator({ speed: 2 }) });
     } else if (hadScene.current) {
       hadScene.current = false;
       const v = fit(map.box, 0, 1100);
@@ -123,28 +118,13 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
     }
   }, [scene, map]);
 
-  // a clock for pulsing markers and the ambient turn; off with reduced motion
+  // markers for the lens, if it has any
   const lensDef = lensById(lens);
   const markers: Marker[] = useMemo(() => (g && lensDef.markers ? lensDef.markers(g) : []), [g, lens]);
-  const animate = !reduced() && (ambient || markers.length > 0 || !!declared);
-  useEffect(() => {
-    if (!animate) return;
-    let raf = 0;
-    let last = 0;
-    const tick = (t: number) => {
-      if (t - last > 40) {
-        last = t;
-        setTime(t / 1000);
-      }
-      raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [animate]);
 
   useEffect(() => {
     if (!ambient || !view || reduced()) return;
-    const id = setInterval(() => setView((v) => (v ? { ...v, bearing: (v.bearing + 0.06) % 360, transitionDuration: 0 } : v)), 40);
+    const id = setInterval(() => setView((v) => (v ? { ...v, bearing: (v.bearing + 0.02) % 360, transitionDuration: 0 } : v)), 40);
     return () => clearInterval(id);
   }, [ambient, !!view]);
 
@@ -153,14 +133,14 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
       if (!map) return {};
       // backdrop: population lights the regions up
       const max = Math.max(...country.regions.map((r) => r.pop));
-      return Object.fromEntries(country.regions.map((r) => [r.id, { value: r.pop, norm: 0.15 + 0.85 * (r.pop / max), text: '', color: rampAt([hex('#16243e'), hex('#4a3a1c'), hex('#a8780a'), hex('#f5b700')], Math.sqrt(r.pop / max)) }]));
+      return Object.fromEntries(country.regions.map((r) => [r.id, { value: r.pop, norm: 0.15 + 0.85 * (r.pop / max), text: '', color: rampAt([landGrey(), hex(theme === 'light' ? '#9a9890' : '#6a6e78')], Math.sqrt(r.pop / max)) }]));
     }
     try {
       return lensDef.regions(g);
     } catch {
       return {};
     }
-  }, [g, lens, map, country]);
+  }, [g, lens, map, country, theme]);
 
   // local polls per seat for the vote lens
   const seatPolls = useMemo(() => {
@@ -174,43 +154,42 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
 
   if (!map) return <div ref={box} className="mp-stage is-loading" aria-hidden />;
 
-  const maxH = map.size * (ambient ? 0.05 : 0.06);
-  const baseH = maxH * 0.035;
+  // flat by default; only the protests lens (a count) and declared seats on election night are raised, and gently
+  const dark = theme !== 'light';
+  const raised = !ambient && (lens === 'protests' || !!declared);
+  const maxH = raised ? map.size * 0.018 : 0;
   const hoverId = hover?.regionId;
   const showCells = !!cells && (lens === 'vote' || !!declared);
-  const elevOf = (id: string) => baseH + (readings[id]?.norm ?? 0.1) * maxH;
+  const land = landGrey();
+  const elevOf = (id: string) => (raised && !declared ? (readings[id]?.norm ?? 0) * maxH : 0);
   const colorOf = (id: string): [number, number, number, number] => {
-    const c = readings[id]?.color ?? [40, 60, 90];
-    const lift = id === hoverId || id === selected ? 1.25 : 1;
-    return [Math.min(255, c[0] * lift), Math.min(255, c[1] * lift), Math.min(255, c[2] * lift), showCells ? 60 : 235];
+    const c = readings[id]?.color ?? land;
+    return [c[0], c[1], c[2], showCells ? 50 : 255];
   };
 
   const regionParts = map.regions.flatMap((r) => parts(r.id, r.multi));
   const outlinePaths = map.outline.flatMap((p) => p.map((ring) => ({ path: ring })));
   const regionEdges = map.regions.flatMap((r) => r.multi.flatMap((p) => p.map((ring) => ({ id: r.id, path: ring }))));
-  const pulse = (k: number) => 0.5 + 0.5 * Math.sin(time * 2.4 + k);
+  const edge: [number, number, number, number] = dark ? [16, 17, 20, 220] : [250, 250, 247, 230];
+  const ink: [number, number, number, number] = dark ? [236, 236, 238, 255] : [23, 24, 26, 255];
 
   // seat colours: declared winners on election night, otherwise who leads the local polls
   const cellColor = (c: MapCell): [number, number, number, number] => {
     if (declared) {
       const w = declared[c.id];
-      if (!w) return [22, 30, 48, 200];
+      if (!w) return [...land, 255] as [number, number, number, number];
       const p = g?.parties.find((x) => x.id === w);
-      return [...hex(p?.color ?? '#888888'), 245] as [number, number, number, number];
+      return [...hex(p?.color ?? '#888888'), 255] as [number, number, number, number];
     }
     const shares = seatPolls?.[c.id];
-    if (!shares) return [40, 50, 70, 200];
+    if (!shares) return [...land, 255] as [number, number, number, number];
     const [pid, v] = Object.entries(shares).sort((a, b) => b[1] - a[1])[0];
     const col = hex(g?.parties.find((x) => x.id === pid)?.color ?? '#888888');
-    const strength = Math.min(1, 0.45 + (v - 20) / 40);
-    return [col[0] * strength, col[1] * strength, col[2] * strength, 240];
+    // closer races fade towards the land grey
+    const t = Math.max(0.35, Math.min(1, 0.35 + (v - 20) / 30));
+    return [land[0] + (col[0] - land[0]) * t, land[1] + (col[1] - land[1]) * t, land[2] + (col[2] - land[2]) * t, 255];
   };
-  const cellElev = (c: MapCell) => {
-    if (declared) return declared[c.id] ? baseH + maxH * 0.22 : baseH * 0.5;
-    const shares = seatPolls?.[c.id];
-    const top = shares ? Math.max(...Object.values(shares)) : 20;
-    return baseH + maxH * Math.max(0.05, (top - 15) / 45) * 0.6;
-  };
+  const cellElev = (c: MapCell) => (declared && declared[c.id] ? maxH * 0.6 : 0);
 
   const markerPos = (m: Marker): [number, number] => {
     const r = map.regions.find((x) => x.id === m.regionId);
@@ -223,110 +202,93 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
     return [base[0] + (j() - 0.5) * w, base[1] + (j() - 0.5) * w * 0.7];
   };
 
-  const bigCities = map.cities.filter((c) => c.capital || c.pop > 0).slice(0, ambient ? 10 : 16);
+  const bigCities = map.cities.filter((c) => c.capital || c.pop > 0).slice(0, 6);
+  const top = maxH * 1.05;
 
   const layers = [
-    // the country's glow on the sea
-    new PathLayer({ id: 'glow-wide', data: outlinePaths, getPath: (d: any) => d.path, getColor: [245, 183, 0, 26], getWidth: 22, widthUnits: 'pixels', parameters: ADDITIVE as any }),
-    new PathLayer({ id: 'glow-mid', data: outlinePaths, getPath: (d: any) => d.path, getColor: [245, 183, 0, 60], getWidth: 7, widthUnits: 'pixels', parameters: ADDITIVE as any }),
     new PolygonLayer<Part>({
       id: 'regions',
       data: regionParts,
       getPolygon: (d) => d.polygon,
-      extruded: true,
-      wireframe: false,
+      extruded: raised && !declared,
       getElevation: (d) => elevOf(d.id),
       getFillColor: (d) => colorOf(d.id),
-      material: { ambient: 0.42, diffuse: 0.5, shininess: 24, specularColor: [70, 56, 34] },
+      material: false,
       pickable: !ambient,
-      updateTriggers: { getElevation: [readings, maxH], getFillColor: [readings, hoverId, selected, showCells] },
-      transitions: reduced() ? undefined : { getElevation: { duration: 900, easing: (t: number) => 1 - (1 - t) ** 3 }, getFillColor: 600 },
+      updateTriggers: { getElevation: [readings, maxH], getFillColor: [readings, showCells, theme] },
+      transitions: reduced() ? undefined : { getElevation: { duration: 700, easing: (t: number) => 1 - (1 - t) ** 3 }, getFillColor: 500 },
     }),
     showCells &&
       new PolygonLayer<MapCell>({
         id: 'cells',
         data: cells!,
         getPolygon: (d) => d.multi[0],
-        extruded: true,
+        extruded: !!declared && raised,
         getElevation: (d) => cellElev(d),
         getFillColor: (d) => cellColor(d),
-        getLineColor: [7, 11, 20, 255],
-        lineWidthMinPixels: 1,
-        wireframe: true,
-        material: { ambient: 0.45, diffuse: 0.5, shininess: 20, specularColor: [50, 50, 60] },
+        getLineColor: edge,
+        stroked: true,
+        lineWidthMinPixels: 0.5,
+        material: false,
         pickable: true,
-        updateTriggers: { getElevation: [declared, seatPolls], getFillColor: [declared, seatPolls] },
-        transitions: reduced() ? undefined : { getElevation: { duration: 700, easing: (t: number) => 1 - (1 - t) ** 3 }, getFillColor: 400 },
+        updateTriggers: { getElevation: [declared, seatPolls], getFillColor: [declared, seatPolls, theme], getLineColor: theme },
+        transitions: reduced() ? undefined : { getElevation: { duration: 600, easing: (t: number) => 1 - (1 - t) ** 3 }, getFillColor: 400 },
       }),
     new PathLayer({
       id: 'region-edges',
       data: regionEdges,
-      getPath: (d: any) => d.path.map(([x, y]: [number, number]) => [x, y, elevOf(d.id) + 10]),
-      getColor: (d: any) => (d.id === hoverId || d.id === selected ? [255, 214, 102, 255] : [255, 220, 150, showCells ? 40 : 90]),
-      getWidth: (d: any) => (d.id === hoverId || d.id === selected ? 2.5 : 1),
+      getPath: (d: any) => d.path.map(([x, y]: [number, number]) => [x, y, elevOf(d.id) + 5]),
+      getColor: (d: any) => (d.id === hoverId || d.id === selected ? ink : edge),
+      getWidth: (d: any) => (d.id === hoverId || d.id === selected ? 2 : 1),
       widthUnits: 'pixels',
-      updateTriggers: { getPath: [readings, maxH], getColor: [hoverId, selected, showCells], getWidth: [hoverId, selected] },
-      visible: !showCells,
+      updateTriggers: { getPath: [readings, maxH], getColor: [hoverId, selected, theme], getWidth: [hoverId, selected] },
+      visible: !showCells || !!hoverId || !!selected,
     }),
-    new PathLayer({ id: 'coast', data: outlinePaths, getPath: (d: any) => d.path, getColor: [255, 214, 120, 200], getWidth: 1.2, widthUnits: 'pixels' }),
-    new PathLayer({ id: 'rivers', data: map.rivers, getPath: (d: any) => d, getColor: [70, 160, 230, ambient ? 60 : 110], getWidth: 1, widthUnits: 'pixels', visible: !showCells }),
-    new ScatterplotLayer<MapCity>({
-      id: 'city-halo',
-      data: bigCities,
-      getPosition: (d) => [d.lon, d.lat, maxH * 1.05],
-      getRadius: (d) => (d.capital ? 14 : 9),
-      radiusUnits: 'pixels',
-      getFillColor: (d) => (d.capital ? [245, 183, 0, 70] : [180, 210, 255, 40]),
-      parameters: ADDITIVE as any,
-    }),
+    new PathLayer({ id: 'coast', data: outlinePaths, getPath: (d: any) => d.path, getColor: dark ? [120, 124, 132, 200] : [150, 148, 140, 220], getWidth: 1, widthUnits: 'pixels', updateTriggers: { getColor: theme } }),
     new ScatterplotLayer<MapCity>({
       id: 'cities',
       data: bigCities,
-      getPosition: (d) => [d.lon, d.lat, maxH * 1.05],
-      getRadius: (d) => (d.capital ? 3.5 : 2.2),
+      getPosition: (d) => [d.lon, d.lat, top],
+      getRadius: (d) => (d.capital ? 3.5 : 2.5),
       radiusUnits: 'pixels',
-      getFillColor: (d) => (d.capital ? [255, 214, 102, 255] : [225, 235, 255, 230]),
+      getFillColor: ink,
+      getLineColor: edge,
+      stroked: true,
+      lineWidthMinPixels: 1,
+      updateTriggers: { getFillColor: theme, getLineColor: theme },
     }),
     !ambient &&
       new TextLayer<MapCity>({
         id: 'city-names',
-        data: bigCities.slice(0, 10),
-        getPosition: (d) => [d.lon, d.lat, maxH * 1.05],
-        getText: (d) => d.name.toUpperCase(),
-        getSize: (d) => (d.capital ? 12 : 10),
-        getColor: (d) => (d.capital ? [255, 224, 150, 255] : [200, 210, 230, 210]),
-        getPixelOffset: [8, -8],
+        data: bigCities,
+        getPosition: (d) => [d.lon, d.lat, top],
+        getText: (d) => d.name,
+        getSize: (d) => (d.capital ? 14 : 13),
+        getColor: ink,
+        getPixelOffset: [8, -2],
         getTextAnchor: 'start',
-        fontFamily: 'IBM Plex Mono, monospace',
+        getAlignmentBaseline: 'center',
+        fontFamily: 'Public Sans, system-ui, sans-serif',
         fontWeight: 600,
         characterSet: 'auto',
         fontSettings: { sdf: true, fontSize: 48, buffer: 6 },
-        outlineWidth: 4,
-        outlineColor: [5, 9, 18, 255],
-      }),
-    markers.length > 0 &&
-      new ScatterplotLayer<Marker>({
-        id: 'marker-pulse',
-        data: markers,
-        getPosition: (d) => [...markerPos(d), maxH * 1.1] as [number, number, number],
-        getRadius: (d) => (8 + d.size * 20) * (d.status === 'active' || d.kind === 'citizen' ? 0.7 + pulse(hash(d.id) % 7) * 0.8 : 1),
-        radiusUnits: 'pixels',
-        getFillColor: (d) => [...d.color, d.status === 'ended' ? 30 : 70] as [number, number, number, number],
-        parameters: ADDITIVE as any,
-        updateTriggers: { getRadius: time },
+        outlineWidth: 5,
+        outlineColor: dark ? [16, 17, 20, 255] : [250, 250, 247, 255],
+        updateTriggers: { getColor: theme },
       }),
     markers.length > 0 &&
       new ScatterplotLayer<Marker>({
         id: 'markers',
         data: markers,
-        getPosition: (d) => [...markerPos(d), maxH * 1.1] as [number, number, number],
-        getRadius: (d) => 4 + d.size * 4,
+        getPosition: (d) => [...markerPos(d), top + 10] as [number, number, number],
+        getRadius: (d) => 5 + d.size * 5,
         radiusUnits: 'pixels',
-        getFillColor: (d) => [...d.color, 255] as [number, number, number, number],
-        getLineColor: [5, 9, 18, 255],
+        getFillColor: (d) => [...d.color, d.status === 'ended' ? 140 : 255] as [number, number, number, number],
+        getLineColor: edge,
         lineWidthMinPixels: 1.5,
         stroked: true,
         pickable: true,
+        updateTriggers: { getLineColor: theme },
       }),
   ].filter(Boolean);
 
@@ -350,7 +312,6 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
           onViewStateChange={({ viewState }) => setView(viewState as View)}
           controller={ambient ? false : { dragRotate: true, touchRotate: true, scrollZoom: { smooth: true, speed: 0.02 }, doubleClickZoom: false, keyboard: false, inertia: 300 }}
           layers={layers as any}
-          effects={[lighting]}
           useDevicePixels={Math.min(2, window.devicePixelRatio || 1)}
           onHover={ambient ? undefined : onHover}
           onClick={ambient ? undefined : (info) => {

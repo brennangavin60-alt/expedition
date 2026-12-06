@@ -154,7 +154,7 @@ export function CustomCountry({ draft, onDraft, onUse }: { draft: CustomDraft; o
           <span className="muted">{c.regions.map((r) => r.name).join(', ')}</span>
         </div>
         <div>
-          <Button variant="primary" size="lg" iconRight="chevron" onClick={() => onUse(c)}>
+          <Button variant="secondary" iconRight="chevron" onClick={() => onUse(c)}>
             Use this country
           </Button>
         </div>
@@ -166,7 +166,7 @@ export function CustomCountry({ draft, onDraft, onUse }: { draft: CustomDraft; o
   return (
     <div className="sx-custom">
       <div className="col" style={{ gap: 16 }}>
-        <Panel eyebrow="1" title="Name and flag">
+        <Panel title="Name and flag">
           <div className="col" style={{ gap: 16 }}>
             <label className="field">
               <span>Country name</span>
@@ -201,7 +201,7 @@ export function CustomCountry({ draft, onDraft, onUse }: { draft: CustomDraft; o
           </div>
         </Panel>
 
-        <Panel eyebrow="2" title="Economy">
+        <Panel title="Economy">
           <div className="col" style={{ gap: 16 }}>
             <Slider
               label="Population"
@@ -224,7 +224,6 @@ export function CustomCountry({ draft, onDraft, onUse }: { draft: CustomDraft; o
         </Panel>
 
         <Panel
-          eyebrow="3"
           title="Starting position"
           actions={
             <div className="row" style={{ gap: 4 }}>
@@ -257,7 +256,7 @@ export function CustomCountry({ draft, onDraft, onUse }: { draft: CustomDraft; o
           </div>
         </Panel>
 
-        <Panel eyebrow="4" title="Politics">
+        <Panel title="Politics">
           <div className="col" style={{ gap: 16 }}>
             <div className="sx-two">
               <div className="col" style={{ gap: 6 }}>
@@ -285,7 +284,7 @@ export function CustomCountry({ draft, onDraft, onUse }: { draft: CustomDraft; o
             <p className="muted sx-note">
               {formatPop(s.population)}, {ECONOMY_LABELS[s.economy].label.toLowerCase()} economy, {s.system} with {s.electoral === 'pr' ? 'proportional representation' : 'first-past-the-post'}. The AI will write the national backstory, the existing parties and their leaders around these numbers.
             </p>
-            <Button variant="primary" size="lg" disabled={!nameOk} onClick={generate}>
+            <Button variant="secondary" disabled={!nameOk} onClick={generate}>
               Generate country
             </Button>
             {!nameOk && <p className="faint sx-note">Give the country a name to continue.</p>}

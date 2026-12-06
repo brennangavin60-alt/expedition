@@ -129,7 +129,7 @@ function buildPins(g: SceneProps['g'], mode: 'trade' | 'league', measure: League
         kind: 'league',
         lat: at.lat,
         lon: at.lon,
-        label: `${r.name} #${i + 1}`,
+        label: r.name,
         color: relColor(good * 160 - 80),
         size: 8,
         issues: [],
@@ -257,8 +257,8 @@ export function GlobeScene({ g, screenId, narrow }: SceneProps) {
 
       // atmosphere
       const atm = ctx.createRadialGradient(cx, cy, R * 0.96, cx, cy, R * 1.28);
-      atm.addColorStop(0, 'rgba(110,160,255,0.38)');
-      atm.addColorStop(0.35, 'rgba(70,110,220,0.14)');
+      atm.addColorStop(0, 'rgba(110,160,255,0.1)');
+      atm.addColorStop(0.35, 'rgba(70,110,220,0.03)');
       atm.addColorStop(1, 'rgba(40,70,160,0)');
       ctx.fillStyle = atm;
       ctx.beginPath();
@@ -396,8 +396,6 @@ export function GlobeScene({ g, screenId, narrow }: SceneProps) {
             ctx.setLineDash([10, 70]);
             ctx.lineDashOffset = -t * (18 + arc.width * 6);
             ctx.strokeStyle = col;
-            ctx.shadowColor = col;
-            ctx.shadowBlur = 8;
             ctx.lineWidth = arc.width * 1.2;
             ctx.stroke();
             ctx.shadowBlur = 0;
@@ -662,7 +660,7 @@ export function GlobeScene({ g, screenId, narrow }: SceneProps) {
               ) : (
                 sel.note && <p className="gl-note">{sel.note}</p>
               )}
-              <Button variant="primary" size="sm" onClick={() => go('diplomacy')}>
+              <Button variant="secondary" size="sm" onClick={() => go('diplomacy')}>
                 Open diplomacy
               </Button>
             </>

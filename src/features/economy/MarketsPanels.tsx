@@ -24,7 +24,7 @@ export function MarketsPanel() {
   const warnings = marketWarnings(g);
   const grade = isInvestmentGrade(notchOf(m.rating));
   return (
-    <Panel eyebrow="Markets" title="Borrowing and the central bank" actions={<Button size="sm" variant="ghost" onClick={() => go('outlook')}>Outlook</Button>}>
+    <Panel title="Borrowing and the central bank" actions={<Button size="sm" variant="ghost" onClick={() => go('outlook')}>Outlook</Button>}>
       <div className="ec-mkt">
         <div className="ec-mkt-top">
           <RatingBox rating={m.rating} />
@@ -97,7 +97,7 @@ export function RatingResultsPanel() {
   const worse = changed ? notchOf(changed.to) > notchOf(changed.from) : false;
   const panic = m.panicYear === r.year;
   return (
-    <Panel eyebrow="Markets" title={changed ? (worse ? 'Credit rating cut' : 'Credit rating raised') : panic ? 'Bond market panic' : 'Markets held steady'}>
+    <Panel title={changed ? (worse ? 'Credit rating cut' : 'Credit rating raised') : panic ? 'Bond market panic' : 'Markets held steady'}>
       <div className="ec-mkt">
         <div className="ec-mkt-top">
           <RatingBox rating={now.rating} />

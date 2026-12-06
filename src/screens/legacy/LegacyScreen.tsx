@@ -66,7 +66,6 @@ export function LegacyScreen() {
       <main className="lg-page">
         {!report ? (
           <div className="lg-working">
-            <div className="eyebrow">Legacy report</div>
             <h1>Writing the first draft of history</h1>
             <WorkingSteps steps={['Going through the record', 'Weighing each decision against precedent', 'Comparing you with leaders from history', 'Writing the verdict']} />
           </div>
@@ -154,7 +153,7 @@ function Report({ g, report, updating }: { g: GameState; report: LegacyReport; u
       </section>
 
       <div className="grid g-main lg-cols">
-        <Panel title="Career timeline" eyebrow={`${g.timeline.length} entries`}>
+        <Panel title="Career timeline">
           {g.timeline.length === 0 ? (
             <Empty>Nothing on the record yet.</Empty>
           ) : (
@@ -195,7 +194,7 @@ function Report({ g, report, updating }: { g: GameState; report: LegacyReport; u
         <Decisions title="Worst decisions" tone="neg" items={report.worst} empty="No decision stood out as clearly bad." />
       </div>
 
-      <Panel title="How history would place you" eyebrow="Real leaders with a similar record">
+      <Panel title="How history would place you">
         <div className="grid g-3 lg-compare">
           {report.comparisons.map((c) => (
             <div key={c.leader} className="lg-cmp">
@@ -224,7 +223,7 @@ function Report({ g, report, updating }: { g: GameState; report: LegacyReport; u
 function Scorecard({ g }: { g: GameState }) {
   const rows = indicatorRows(g);
   return (
-    <Panel title="Scorecard" eyebrow="Start of the record to now">
+    <Panel title="Scorecard">
       <table className="lg-table">
         <thead>
           <tr>
@@ -257,7 +256,7 @@ function Scorecard({ g }: { g: GameState }) {
 function ApprovalChart({ g }: { g: GameState }) {
   const pts = g.history.map((h) => ({ x: h.year, y: h.approval }));
   return (
-    <Panel title="Approval over time" eyebrow="Your standing with voters">
+    <Panel title="Approval over time">
       {pts.length < 2 ? (
         <p className="faint" style={{ margin: 0 }}>
           Not enough years in the record to draw a trend.
@@ -403,7 +402,7 @@ function ShareCard({ g, report }: { g: GameState; report: LegacyReport }) {
   };
 
   return (
-    <Panel title="Summary card" eyebrow="Share your record" actions={<Button variant="primary" size="sm" icon="download" onClick={download}>Download summary card</Button>}>
+    <Panel title="Summary card" actions={<Button variant="secondary" size="sm" icon="download" onClick={download}>Download summary card</Button>}>
       <div className="lg-card">
         {url ? <img src={url} alt={`Summary card: ${g.player.name}, grade ${report.grade}`} /> : failed ? <p className="faint">The card could not be drawn here.</p> : <Spinner size={18} />}
       </div>

@@ -36,7 +36,7 @@ function CallForm() {
     setBusy(false);
   };
   return (
-    <Panel eyebrow="Government only" title="Put a question to the people">
+    <Panel title="Put a question to the people">
       <div className="col" style={{ gap: 14 }}>
         <p className="muted" style={{ fontSize: 14, lineHeight: 1.55 }}>
           Write a yes or no question. You campaign for a side over the year, the vote is held when you sign the year's package, and the result sets the mood for your term. A win is worth political capital and approval; a loss costs more than a win earns.
@@ -114,7 +114,7 @@ function Campaign({ r }: { r: Referendum }) {
         </div>
       </Panel>
 
-      <Panel eyebrow="Your campaign" title="Side, effort and message">
+      <Panel title="Side, effort and message">
         <div className="col" style={{ gap: 16 }}>
           <div className="col" style={{ gap: 6 }}>
             <span className="eyebrow">Side</span>
@@ -148,7 +148,7 @@ function Campaign({ r }: { r: Referendum }) {
         </div>
       </Panel>
 
-      <Panel eyebrow="The case each side makes" title="Arguments">
+      <Panel title="Arguments">
         <div className="wd-args">
           <div>
             <h5>For a yes</h5>
@@ -161,7 +161,7 @@ function Campaign({ r }: { r: Referendum }) {
         </div>
       </Panel>
 
-      <Panel eyebrow="Who is taking sides" title="Groups and press">
+      <Panel title="Groups and press">
         <div className="wd-sides">
           {(['yes', 'neutral', 'no'] as Side[]).map((side) => (
             <div key={side}>
@@ -277,16 +277,15 @@ export function ReferendumScreen() {
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Direct democracy</div>
           <h1>Referendum</h1>
           <p className="sub">Ask the people directly. Some changes, such as amending the constitution or ratifying a treaty in some countries, must go to a vote.</p>
         </div>
-        {active && <Button variant="primary" onClick={() => go('decisions')}>Back to the year</Button>}
+        {active && <Button variant="secondary" onClick={() => go('decisions')}>Back to the year</Button>}
       </div>
       {active ? <Campaign r={active} /> : <CallForm />}
       {last && !active && <NightView r={last} />}
       {past.length > 1 && (
-        <Panel eyebrow="Record" title="Earlier referendums">
+        <Panel title="Earlier referendums">
           <div className="col" style={{ gap: 10 }}>
             {past.slice(1).map((r) => (
               <div key={r.id} className="wd-brief-row">

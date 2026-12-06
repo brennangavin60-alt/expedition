@@ -8,19 +8,19 @@
 @keyframes pr-breathe { 50% { transform: translateY(-3%); } }
 @keyframes pr-fidget { 25% { transform: translate(-4%, -4%); } 60% { transform: translate(4%, 0); } }
 @keyframes pr-flicker { 50% { opacity: 0.82; } }
-.pr-flabel { fill: #e8ecf4; font-size: 13px; font-weight: 700; letter-spacing: 0.04em; }
-.pr-slabel { font-family: var(--font-big); font-size: 20px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
-.pr-fmood { font-size: 10px; letter-spacing: 0.16em; }
+.pr-flabel { fill: #e8ecf4; font-size: 13px; font-weight: 700; }
+.pr-slabel { font-family: var(--font-ui); font-size: 16px; font-weight: 600; }
+.pr-fmood { font-size: 12px; }
 .pr-name { fill: #e8ecf4; font-size: 8px; opacity: 0.85; pointer-events: none; }
 .pr-banner-t { font-family: var(--font-big); font-size: 26px; font-weight: 800; text-anchor: middle; }
 .pr-tally { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4; }
 .pr-multi { flex-direction: row; gap: 14px; font-size: 13px; }
-.pr-legend { position: absolute; left: 18px; bottom: 10px; display: flex; gap: 12px; font-size: 9.5px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(220, 228, 242, 0.6); pointer-events: none; }
+.pr-legend { position: absolute; left: 18px; bottom: 10px; display: flex; gap: 12px; font-size: 12px; color: rgba(220, 228, 242, 0.6); pointer-events: none; }
 .pr-legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
 .pr-list { position: absolute; inset: 0; display: flex; flex-direction: column; padding-top: 64px; }
 .pr-listcount { padding: 0 14px 6px; font-size: 12px; color: var(--accent-text, #f5b700); }
 .pr-listbody { overflow-y: auto; flex: 1; }
-.pr-listbody h3 { margin: 8px 14px 0; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #e8ecf4; }
+.pr-listbody h3 { margin: 8px 14px 0; font-size: 12px; color: #e8ecf4; }
 .pr-list .sc-list li { cursor: pointer; }
 .pr-list .sc-list li > .grow { flex: 1; }
 .pr-room.calm .sc-fig-body, .pr-room.calm .pr-mem.is-tense .sc-fig-body, .pr-room.calm .pr-lamp { animation: none; }

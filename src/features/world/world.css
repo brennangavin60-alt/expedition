@@ -8,7 +8,7 @@
   padding: 0 7px;
   border-radius: 2px;
   font-family: var(--font-num);
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: -0.02em;
   background: var(--bg-3);
   border: 1px solid var(--line);
@@ -39,7 +39,7 @@
 .wd-opt { gap: 8px; padding: 12px 14px; }
 .wd-opt strong { font-weight: 600; }
 .wd-opt .wd-detail { font-size: 12.5px; color: var(--text-2); line-height: 1.45; }
-.wd-outcome { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line-2); border-left: 3px solid var(--accent); border-radius: var(--r-2); background: var(--bg-3); }
+.wd-outcome { display: flex; flex-direction: column; gap: 8px; padding: var(--s2) 0; border-top: 1px solid var(--line); }
 .wd-outcome.is-bad { border-left-color: var(--neg); }
 .wd-outcome.is-good { border-left-color: var(--pos); }
 .wd-note { font-size: 12.5px; color: var(--text-3); line-height: 1.45; }
@@ -86,7 +86,7 @@
 .wd-influence .bar { flex: 1; }
 
 .wd-mapwrap { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--gap); align-items: start; }
-.wd-map { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-1); }
+.wd-map { width: 100%; height: auto; display: block; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); }
 .wd-tile { fill: var(--bg-3); stroke: var(--line-2); stroke-width: 0.35; }
 .wd-tile-name { font-family: var(--font-ui); font-size: 3px; font-weight: 600; fill: var(--text-2); }
 .wd-tile-sub { font-family: var(--font-num); font-size: 2.6px; fill: var(--text-3); }
@@ -113,13 +113,13 @@
 .wd-pollbar .wd-band { position: absolute; top: 0; bottom: 0; background: rgba(255, 255, 255, 0.18); z-index: 1; }
 .wd-pollnums { display: flex; justify-content: space-between; font-family: var(--font-num); font-size: 13px; }
 .wd-sides { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.wd-sides h5 { margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-3); font-weight: 600; }
+.wd-sides h5 { margin: 0 0 6px; font-size: 12px; color: var(--text-3); font-weight: 600; }
 .wd-sides ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .wd-args { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 .wd-args h5 { margin: 0 0 6px; font-size: 12px; font-weight: 600; }
 .wd-args ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; line-height: 1.5; color: var(--text-2); }
 .wd-choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.wd-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r-1); overflow: hidden; }
+.wd-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
 .wd-seg button { background: var(--bg-2); border: 0; border-right: 1px solid var(--line-2); padding: 7px 14px; font-weight: 600; font-size: 13px; color: var(--text-2); cursor: pointer; }
 .wd-seg button:last-child { border-right: 0; }
 .wd-seg button[aria-pressed='true'] { background: var(--accent-soft); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
@@ -136,7 +136,7 @@
 .wd-reg-bar .wd-mid { position: absolute; left: 50%; top: -1px; bottom: -1px; width: 1px; background: var(--text); }
 .wd-reg.is-wait { opacity: 0.35; }
 .wd-reg .num { text-align: right; }
-.wd-verdict { padding: 14px 16px; border: 1px solid var(--line-2); border-left: 3px solid var(--accent); border-radius: var(--r-2); background: var(--bg-3); display: flex; flex-direction: column; gap: 4px; animation: wd-rise 300ms var(--ease) both; }
+.wd-verdict { padding: var(--s2) 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 4px; animation: wd-rise 300ms var(--ease) both; }
 .wd-verdict.is-good { border-left-color: var(--pos); }
 .wd-verdict.is-bad { border-left-color: var(--neg); }
 @keyframes wd-rise { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: none; } }

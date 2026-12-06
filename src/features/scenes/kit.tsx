@@ -339,7 +339,7 @@ export function Verdict({ kicker, big, sub, tone, onDone, ms = 3800 }: { kicker:
 export function SceneTitle({ kicker, title, sub, children }: { kicker: string; title: string; sub?: ReactNode; children?: ReactNode }) {
   return (
     <div className="sc-title">
-      <span className="sc-kicker num">{kicker}</span>
+      <span className="sc-kicker">{kicker}</span>
       <h2 className="sc-h">{title}</h2>
       {sub && <div className="sc-sub">{sub}</div>}
       {children}

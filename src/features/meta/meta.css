@@ -1,36 +1,25 @@
 /* Meta: title screen, pages without the game shell, settings, quick-start, past runs, tutorial. Prefix: mt- */
 
 /* ---------- brand */
-.mt-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12.5px; }
+.mt-brand { display: inline-flex; align-items: center; gap: var(--s2); font-weight: 700; font-size: 16px; }
 .mt-mark { display: flex; align-items: flex-end; gap: 2px; }
-.mt-mark i { display: block; width: 3px; background: var(--accent); }
-.mt-brand.is-large { gap: 16px; }
-.mt-brand.is-large .mt-mark { gap: 5px; }
-.mt-brand.is-large .mt-mark i { width: 8px; }
-.mt-brand.is-large .mt-word { font-size: clamp(30px, 4.4vw, 56px); letter-spacing: 0.22em; font-weight: 700; line-height: 1; margin-right: -0.22em; }
+.mt-mark i { display: block; width: 3px; background: var(--text); }
+.mt-brand.is-large { gap: var(--s3); }
+.mt-brand.is-large .mt-mark { gap: 4px; }
+.mt-brand.is-large .mt-mark i { width: 7px; }
+.mt-brand.is-large .mt-word { font-size: clamp(32px, 4vw, 48px); font-weight: 700; line-height: 1; }
 
-/* ---------- title screen */
-.mt-title { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
-.mt-title-top { display: flex; justify-content: space-between; align-items: center; height: var(--topbar); padding: 0 20px; }
-.mt-title-main { flex: 1; width: 100%; max-width: 1040px; margin: 0 auto; padding: 24px 24px 40px; display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 56px; align-items: center; }
-.mt-title-hero { display: flex; flex-direction: column; gap: 24px; }
-.mt-pitch { font-size: clamp(24px, 3.4vw, 36px); font-weight: 600; letter-spacing: -0.02em; max-width: 18ch; }
-.mt-sub { max-width: 46ch; font-size: 15px; line-height: 1.6; }
-.mt-menu { display: flex; flex-direction: column; border-top: 1px solid var(--line-2); }
-.mt-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 18px 8px 18px 4px; background: transparent; border: 0; border-bottom: 1px solid var(--line-2); color: var(--text); cursor: pointer; transition: background 120ms var(--ease); }
-.mt-row:hover { background: var(--bg-2); }
-.mt-row-n { font-size: 12px; }
-.mt-row-body { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.mt-row-body strong { font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-.mt-row-body .muted { font-size: 13px; line-height: 1.45; }
-.mt-row-go { color: var(--text-3); font-size: 18px; transition: transform 120ms var(--ease), color 120ms; }
-.mt-row:hover .mt-row-go { color: var(--accent-text); transform: translateX(3px); }
-.mt-row.is-primary .mt-row-body strong { color: var(--accent-text); }
-.mt-row.is-primary { border-bottom-color: var(--accent); }
-.mt-confirm { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px 8px 12px 4px; border-bottom: 1px solid var(--line-2); background: var(--bg-2); font-size: 13px; }
+/* ---------- title screen: content on the left half, the map backdrop fills the right */
+.mt-title { position: relative; z-index: 1; min-height: 100vh; width: 50%; min-width: 420px; display: flex; flex-direction: column; justify-content: center; background: var(--bg); }
+.mt-title-main { width: 100%; max-width: 480px; margin: 0 auto; padding: var(--s5) var(--s4); display: flex; flex-direction: column; align-items: flex-start; gap: var(--s4); }
+.mt-pitch { font-size: 20px; font-weight: 400; color: var(--text-2); }
+.mt-menu { display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); width: 100%; max-width: 320px; }
+.mt-resume { font-size: 14px; margin-top: calc(var(--s2) * -1); }
+.mt-confirm { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; font-size: 14px; padding: var(--s2) 0; }
 .mt-confirm span { flex: 1 1 260px; }
-.mt-title-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; padding: 14px 20px; border-top: 1px solid var(--line); }
-.mt-foot-note { font-size: 12px; gap: 10px; }
+.mt-links { display: flex; flex-wrap: wrap; gap: var(--s3); }
+.mt-link { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--text-2); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.mt-link:hover { color: var(--text); }
 
 /* ---------- pages without the shell */
 .mt-frame { min-height: 100vh; display: flex; flex-direction: column; background: var(--bg); }
@@ -40,12 +29,12 @@
 .mt-page { max-width: 1120px; }
 
 /* ---------- settings */
-.mt-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r-1); overflow: hidden; }
+.mt-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: var(--r); overflow: hidden; }
 .mt-seg button { background: transparent; border: 0; border-right: 1px solid var(--line-2); padding: 7px 16px; font-size: 13px; color: var(--text-2); cursor: pointer; }
 .mt-seg button:last-child { border-right: 0; }
 .mt-seg button:hover { color: var(--text); background: var(--bg-3); }
-.mt-seg button.is-on { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
-.mt-diff { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 11px 13px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-2); cursor: pointer; color: var(--text); }
+.mt-seg button.is-on { background: var(--bg-3); color: var(--text); font-weight: 600; }
+.mt-diff { display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 11px 13px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; color: var(--text); }
 .mt-diff:hover { border-color: var(--line-2); background: var(--bg-3); }
 .mt-diff.is-on { border-color: var(--accent); outline: 1px solid var(--accent); }
 .mt-diff .muted { font-size: 12.5px; }
@@ -69,10 +58,10 @@
 
 /* ---------- quick-start */
 .mt-qs-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.mt-qs { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-2); cursor: pointer; color: var(--text); min-height: 200px; transition: border-color 120ms, background 120ms; }
+.mt-qs { display: flex; flex-direction: column; gap: 6px; text-align: left; padding: 18px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r); cursor: pointer; color: var(--text); min-height: 200px; transition: border-color 120ms, background 120ms; }
 .mt-qs:hover { border-color: var(--line-2); background: var(--bg-3); }
-.mt-qs strong { font-size: 18px; letter-spacing: -0.01em; margin-top: 8px; }
-.mt-qs-blurb { color: var(--accent-text); font-weight: 600; font-size: 13px; }
+.mt-qs strong { font-size: 18px; margin-top: 8px; }
+.mt-qs-blurb { color: var(--text); font-weight: 600; font-size: 13px; }
 .mt-qs .muted { font-size: 13px; line-height: 1.55; flex: 1; }
 .mt-qs-lands { font-size: 12px; padding-top: 8px; border-top: 1px solid var(--line); }
 
@@ -81,7 +70,7 @@
 .mt-run .panel-body { display: flex; flex-direction: column; gap: 10px; }
 .mt-run-head { display: flex; align-items: center; gap: 14px; }
 .mt-run-head > :nth-child(2) { flex: 1; }
-.mt-grade { font-size: 30px; font-weight: 500; width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--r-2); color: var(--accent-text); flex: none; }
+.mt-grade { font-size: 30px; font-weight: 500; width: 56px; height: 56px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--r); color: var(--accent-text); flex: none; }
 .mt-run-verdict { font-family: var(--font-serif); font-size: 15px; line-height: 1.55; border-left: 2px solid var(--line-2); padding-left: 12px; }
 .mt-run-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding-top: 10px; border-top: 1px solid var(--line); }
 .mt-run-stats dd { margin: 2px 0 0; font-size: 16px; }
@@ -95,22 +84,22 @@
 
 /* ---------- memoir */
 .mt-memoir { font-family: var(--font-serif); font-size: 16px; line-height: 1.75; max-width: 66ch; display: flex; flex-direction: column; gap: 14px; }
-.mt-memoir h4 { font-family: var(--font-display); font-size: 22px; letter-spacing: -0.01em; }
+.mt-memoir h4 { font-family: var(--font-display); font-size: 22px; }
 
 /* ---------- tutorial */
-.mt-tour-ring { position: fixed; z-index: 58; border: 2px solid var(--accent); border-radius: var(--r-2); pointer-events: none; }
-.mt-tour { position: fixed; z-index: 59; background: var(--bg-2); border: 1px solid var(--accent); border-radius: var(--r-2); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); max-width: calc(100vw - 24px); }
+.mt-tour-ring { position: fixed; z-index: 58; border: 2px solid var(--accent); border-radius: var(--r); pointer-events: none; }
+.mt-tour { position: fixed; z-index: 59; background: var(--bg-2); border: 1px solid var(--accent); border-radius: var(--r); padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); max-width: calc(100vw - 24px); }
 .mt-tour strong { font-size: 15px; }
 .mt-tour p { font-size: 13px; line-height: 1.55; }
 .mt-tour-actions { margin-top: 6px; }
 
 /* ---------- accessibility helpers */
-.skip-link { position: fixed; left: 12px; top: -48px; z-index: 100; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: var(--r-1); font-weight: 600; text-decoration: none; transition: top 120ms; }
+.skip-link { position: fixed; left: 12px; top: -48px; z-index: 100; background: var(--accent); color: var(--accent-ink); padding: 8px 14px; border-radius: var(--r); font-weight: 600; text-decoration: none; transition: top 120ms; }
 .skip-link:focus { top: 10px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 @media (max-width: 860px) {
-  .mt-title-main { grid-template-columns: 1fr; gap: 28px; padding: 8px 20px 32px; align-items: start; }
+  .mt-title { width: 100%; min-width: 0; }
   .mt-qs-grid, .mt-ach { grid-template-columns: 1fr; }
   .mt-qs { min-height: 0; }
   .mt-menu-grid { grid-template-columns: 1fr; }

@@ -31,7 +31,6 @@ export function CitizensScreen() {
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Five lives</div>
           <h1>Citizens</h1>
           <p className="sub">Five fictional people from {g.country.name}, followed for the whole game. What happens to them is calculated from the economy and your decisions.</p>
         </div>
@@ -78,7 +77,7 @@ export function CitizensScreen() {
               <MoodBar value={n.mood} />
             </div>
           </Panel>
-          <Panel eyebrow="Story so far" title="Year by year">
+          <Panel title="Year by year">
             {entries.length === 0 ? (
               <Empty>Nothing yet. Their first update arrives after your first year.</Empty>
             ) : (

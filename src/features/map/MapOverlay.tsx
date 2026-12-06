@@ -1,42 +1,73 @@
 import { useMemo } from 'react';
+import './map.css';
 import type { GameState } from '../../game/state';
-import { LENSES, lensById, type RGB } from './lenses';
+import { LENSES, lensById, type LensId, type RGB } from './lenses';
 import { useMapUi } from './store';
+import { currentLocalPolling } from '../elections/campaign';
 
 const css = (c: RGB) => `rgb(${c.map((x) => Math.round(x)).join(',')})`;
 
-/** Lens switcher across the top of the map. */
+const QUICK: LensId[] = ['approval', 'vote', 'unemployment', 'housing'];
+
+/** Four quick lenses and a dropdown with the rest. */
 export function LensBar({ g }: { g: GameState }) {
   const lens = useMapUi((s) => s.lens);
   const setLens = useMapUi((s) => s.setLens);
   const has = (id: string) => (id === 'citizens' ? !!g.sys?.citizens : true);
   return (
-    <div className="mp-lenses" role="tablist" aria-label="Map lens">
-      {LENSES.filter((l) => has(l.id)).map((l, i) => (
-        <button key={l.id} role="tab" aria-selected={lens === l.id} className={`mp-lens ${lens === l.id ? 'is-on' : ''}`} onClick={() => setLens(l.id, true)} title={l.label}>
-          <span className="mp-lens-k num">{String(i + 1).padStart(2, '0')}</span>
-          {l.short}
-        </button>
-      ))}
+    <div className="mp-lenses">
+      <div className="mp-quick" role="group" aria-label="Map shows">
+        {QUICK.map((id) => (
+          <button key={id} type="button" aria-pressed={lens === id} className={`mp-lens ${lens === id ? 'is-on' : ''}`} onClick={() => setLens(id, true)}>
+            {lensById(id).short}
+          </button>
+        ))}
+      </div>
+      <select className="select mp-select" aria-label="Map shows" value={lens} onChange={(e) => setLens(e.target.value as LensId, true)}>
+        {LENSES.filter((l) => has(l.id)).map((l) => (
+          <option key={l.id} value={l.id}>
+            {l.label}
+          </option>
+        ))}
+      </select>
     </div>
   );
 }
 
 export function Legend({ g }: { g?: GameState }) {
   const lens = lensById(useMapUi((s) => s.lens));
+  const ends = (g && lens.legendFor?.(g)) || lens.legend;
+  const leaders = useMemo(() => {
+    if (!g || lens.id !== 'vote') return [];
+    try {
+      // seats are coloured individually, so list the leader of every seat
+      const ids = new Set(Object.values(currentLocalPolling(g)).map((s) => Object.entries(s).sort((a, b) => b[1] - a[1])[0]?.[0]));
+      return g.parties.filter((p) => ids.has(p.id));
+    } catch {
+      return [];
+    }
+  }, [g, lens.id]);
   return (
     <div className="mp-legend">
       <div className="mp-legend-head">
-        <span className="mp-hud-label">Lens</span>
         <strong>{lens.label}</strong>
-        {lens.estimate && <span className="mp-est">regional estimate</span>}
+        {lens.estimate && <span className="faint">estimate</span>}
       </div>
-      {lens.id !== 'vote' && (
+      {lens.id === 'vote' ? (
+        <ul className="mp-parties">
+          {leaders.map((p) => (
+            <li key={p.id}>
+              <i style={{ background: p.color }} />
+              {p.short}
+            </li>
+          ))}
+        </ul>
+      ) : (
         <>
-          <div className="mp-ramp" style={{ background: `linear-gradient(90deg, ${lens.legend.ramp.map(css).join(', ')})` }} />
-          <div className="spread mp-ramp-lbl num">
-            <span>{(g && lens.legendFor?.(g) || lens.legend).lo}</span>
-            <span>{(g && lens.legendFor?.(g) || lens.legend).hi}</span>
+          <div className="mp-ramp" style={{ background: `linear-gradient(90deg, ${lens.legend.ramp().map(css).join(', ')})` }} />
+          <div className="spread mp-ramp-lbl">
+            <span>{ends.lo}</span>
+            <span>{ends.hi}</span>
           </div>
         </>
       )}
@@ -78,14 +109,14 @@ export function RegionCard({ g }: { g: GameState }) {
   const style = hover ? { left: hover.x + 18 + 290 > edge ? Math.max(8, hover.x - 298) : hover.x + 18, top: Math.max(8, hover.y - 20) } : undefined;
   return (
     <div className={`mp-card ${pinned ? 'is-pinned' : ''}`} style={style} role="status">
-      <div className="mp-hud-label">{seatName ? 'Constituency' : 'Region'}</div>
+      <div className="mp-card-kind">{seatName ? 'Constituency' : 'Region'}</div>
       <div className="mp-card-name">{marker ? marker.label : seatName ? `${seatName}` : region.name}</div>
       {marker ? (
         <p className="mp-card-detail">{marker.detail}</p>
       ) : (
         <>
           {reading && (
-            <div className="mp-card-big num" style={{ color: css(reading.color) }}>
+            <div className="mp-card-big num">
               {reading.text}
             </div>
           )}

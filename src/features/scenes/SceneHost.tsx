@@ -82,9 +82,6 @@ export function SceneHost({ g, screenId, narrow }: { g: GameState; screenId: str
         <div className="sc-stage">
           <Comp g={g} screenId={screenId} narrow={tight} />
         </div>
-        <span className="sc-tag num" aria-hidden>
-          SCENE / {shown.label(g).toUpperCase()}
-        </span>
         <div className="sc-vignette" aria-hidden />
       </div>
       <SceneTip />

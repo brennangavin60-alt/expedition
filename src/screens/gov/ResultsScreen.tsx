@@ -6,7 +6,7 @@ import { fmtMoney, oppositionLeader, partyById } from '../../game/selectors';
 import { go, useGame } from '../../game/store';
 import { Button, Delta, Empty, Panel, Skeleton, Tabs, Tag, Ticker } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
-import { GroupApproval, fmtInd } from './govParts';
+import { GroupApproval, StepTrail, fmtInd } from './govParts';
 import { Slot } from '../../ui/slots';
 import { WhyButton, WhyProvider } from '../../ui/why';
 
@@ -34,21 +34,16 @@ export function ResultsScreen() {
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">End of year {r.year}</div>
-          <h1>The verdict</h1>
-          <p className="sub">{r.reviews.length ? `${r.reviews.length} decision${r.reviews.length === 1 ? '' : 's'} reviewed by the independent fiscal council. Every estimate is a range, not a promise.` : r.headlines[0]}</p>
+          <h1>Results for {r.year}</h1>
+          <p className="sub">{r.reviews.length ? `${r.reviews.length} decision${r.reviews.length === 1 ? '' : 's'} reviewed by the fiscal council.` : r.headlines[0]}</p>
         </div>
-        {fresh && (
-          <Button variant="primary" size="lg" iconRight="chevron" onClick={beginNextYear}>
-            Begin {g.year + 1}
-          </Button>
-        )}
+        {fresh && <StepTrail step="results" />}
       </div>
 
       <WhyProvider>
         <div className="gv-results-top">
           <WhyButton k="approval" year={r.year} causes={r.causes} from={r.approvalBefore} to={r.approvalAfter} className="gv-approval">
-            <div className="eyebrow">Approval</div>
+            <div className="gv-mini-label">Approval</div>
             <div className="gv-approval-num">
               <Ticker value={r.approvalAfter} from={fresh ? r.approvalBefore : undefined} decimals={0} suffix="%" duration={900} delay={fresh ? INDICATOR_KEYS.length * 180 + 200 : 0} />
             </div>
@@ -59,7 +54,7 @@ export function ResultsScreen() {
               const m = INDICATOR_META[k];
               return (
                 <WhyButton key={k} k={k} year={r.year} causes={r.causes} from={r.before[k]} to={r.after[k]} className={`gv-mini ${fresh ? 'gv-reveal' : ''}`} style={fresh ? { animationDelay: `${i * 180}ms` } : undefined}>
-                  <span className="eyebrow">{m.short}</span>
+                  <span className="gv-mini-label">{m.label}</span>
                   <span className="num gv-mini-val">
                     <Ticker value={r.after[k]} from={fresh ? r.before[k] : undefined} decimals={m.decimals} suffix={m.unit === '%' ? '%' : ''} delay={fresh ? i * 180 : 0} />
                   </span>
@@ -69,7 +64,7 @@ export function ResultsScreen() {
             })}
           </div>
         </div>
-        {r.causes && <p className="faint gv-note">Select any number to see what moved it: this year's decisions, earlier decisions landing now, events and the wider economy.</p>}
+        {r.causes && <p className="faint gv-note">Select a number to see why it moved.</p>}
       </WhyProvider>
 
       {(r.scandal || r.brokenPledges.length > 0 || r.notes.length > 0) && (
@@ -152,9 +147,9 @@ export function ResultsScreen() {
 
       {fresh && (
         <div className="gv-sticky-cta">
-          <span className="muted">{g.year} is on the record. {r.reviews.length ? 'Read the reviews first, or move on.' : ''}</span>
+          <span className="muted">{g.year} is done.</span>
           <Button variant="primary" size="lg" iconRight="chevron" onClick={beginNextYear}>
-            Begin {g.year + 1}
+            Next year
           </Button>
         </div>
       )}
@@ -169,7 +164,7 @@ function ReviewCard({ d, n }: { d: DecisionReview; n: number }) {
   return (
     <article className="panel gv-review">
       <header className="gv-review-head" onClick={() => setOpen(!open)}>
-        <span className="num faint">{String(n).padStart(2, '0')}</span>
+
         <div className="grow">
           <h3>{d.summary}</h3>
           <div className="row wrap" style={{ marginTop: 6 }}>

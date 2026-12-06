@@ -15,9 +15,7 @@ export function PastRunsScreen() {
     <div className="page mt-page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Record</div>
           <h1>Past runs</h1>
-          <p className="sub">Every career you have taken to a legacy report, with its grade. Kept in this browser, apart from your current save.</p>
         </div>
         <Button variant="secondary" icon="back" onClick={closePage}>
           Back

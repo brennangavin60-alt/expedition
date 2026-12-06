@@ -87,7 +87,7 @@ export function MainChart({ g, k }: { g: GameState; k: IndicatorKey }) {
   const last = hist[hist.length - 1];
   const hc = g.country.historical;
   const real = hc?.series[k];
-  const series: Series[] = [{ id: 'hist', label: 'Outturn', color: 'var(--accent)', points: hist, width: 2 }];
+  const series: Series[] = [{ id: 'hist', label: 'Outturn', color: 'var(--text)', points: hist, width: 2 }];
   if (real && g.mode === 'historical') {
     // the real path is only revealed for years already played
     const played = hist.length ? last.x : g.country.startYear;
@@ -109,22 +109,15 @@ export function ChartPanel({ g }: { g: GameState }) {
   const [k, setK] = useState<IndicatorKey>('gdp_growth');
   const m = INDICATOR_META[k];
   return (
-    <section className="panel">
-      <header className="panel-head">
-        <div className="col" style={{ gap: 2 }}>
-          <div className="eyebrow">History and projection</div>
-          <h3>
-            {m.label} <span className="faint gv-unit">{m.unit}</span>
-          </h3>
-        </div>
-      </header>
-      <div className="panel-body col" style={{ gap: 12 }}>
+    <section className="gv-section">
+      <h2>History and outlook</h2>
+      <div className="col" style={{ gap: 12 }}>
         <div className="gv-tabs-scroll">
           <Tabs size="sm" value={k} onChange={setK} tabs={INDICATOR_KEYS.map((x) => ({ id: x, label: INDICATOR_META[x].short }))} />
         </div>
         <MainChart g={g} k={k} />
         <p className="faint gv-note">
-          Solid line: outturn. Shaded band: likely range if nothing else changes, including effects still in the policy pipeline. {m.description}.
+          {m.description}. The line is what happened; the band is the likely range if nothing changes, with effects still to land.
         </p>
       </div>
     </section>
@@ -154,15 +147,14 @@ export function StepTrail({ step }: { step: GameState['gov']['step'] }) {
   const steps: [GameState['gov']['step'], string][] = [
     ['briefing', 'Briefing'],
     ['decide', 'Decide'],
-    ['review', 'Before signing'],
+    ['review', 'Sign'],
     ['results', 'Results'],
   ];
   const idx = steps.findIndex((s) => s[0] === step);
   return (
-    <ol className="gv-trail" aria-label="Year progress">
+    <ol className="gv-trail" aria-label="Steps this year">
       {steps.map(([id, label], i) => (
-        <li key={id} className={i < idx ? 'is-done' : i === idx ? 'is-active' : ''}>
-          <span className="num">{i + 1}</span>
+        <li key={id} className={i < idx ? 'is-done' : i === idx ? 'is-active' : ''} aria-current={i === idx ? 'step' : undefined}>
           {label}
         </li>
       ))}

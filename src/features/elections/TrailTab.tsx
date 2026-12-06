@@ -77,7 +77,7 @@ export function TrailTab({ g }: { g: GameState }) {
   return (
     <div className="col" style={{ gap: 'var(--gap)' }}>
       <Panel
-        eyebrow="Campaign trail"
+       
         title="Where to spend the campaign"
         actions={
           <div className="row" style={{ gap: 6 }}>
@@ -155,7 +155,7 @@ export function TrailTab({ g }: { g: GameState }) {
       </div>
 
       {selRow && (
-        <Panel eyebrow="Local polling" title={`${selRow.r.name}: ${selRow.list.length} constituenc${selRow.list.length === 1 ? 'y' : 'ies'}`}>
+        <Panel title={`${selRow.r.name}: ${selRow.list.length} constituenc${selRow.list.length === 1 ? 'y' : 'ies'}`}>
           <ul className="el-cons">
             {selRow.list.slice(0, 60).map((c) => (
               <ConsRow key={c.id} g={g} c={c} shares={poll[c.id] ?? {}} mine={c.id === mine.id} parties={g.parties} />

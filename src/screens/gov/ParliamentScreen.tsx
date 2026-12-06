@@ -69,7 +69,7 @@ export function ParliamentScreen() {
       )}
 
       <div className="grid g-main">
-        <Panel title="Seats in the house" eyebrow={g.country.system === 'presidential' ? 'Legislature' : 'Chamber, left to right'}>
+        <Panel title="Seats in the house">
           <Hemicycle parts={parts} total={total} size={460} />
           <div className="house-seatbar">
             <SeatBar parts={parts} total={total} majority={maj} height={16} />
@@ -97,14 +97,14 @@ export function ParliamentScreen() {
 
         <div className="col house-stack">
           {g.gov.inPower ? (
-            <Panel title="Holding the government together" eyebrow="Stability">
+            <Panel title="Holding the government together">
               <div className="col" style={{ gap: 16 }}>
                 <MeterRow label="Coalition stability" value={g.gov.coalitionStability} marker={30} note={g.gov.governing.length > 1 ? 'Below 30, partners start to walk.' : 'You govern without partners.'} />
                 <MeterRow label="Party unity" value={g.gov.partyUnity} marker={45} note="Below 45, backbench rebellions grow." />
               </div>
             </Panel>
           ) : (
-            <Panel title="Who runs the country" eyebrow="Government">
+            <Panel title="Who runs the country">
               <div className="col" style={{ gap: 6 }}>
                 <div>
                   <strong>{g.gov.headName}</strong> <span className="muted">leads the government</span>
@@ -114,7 +114,7 @@ export function ParliamentScreen() {
             </Panel>
           )}
           {g.gov.inPower && g.rung === 'head' && <VotingRecord />}
-          <Panel title="Coalition partners" eyebrow="Red lines">
+          <Panel title="Coalition partners">
             {partners.length === 0 ? (
               <Empty>{g.gov.governing.length > 1 ? 'No partner profiles on file.' : 'No coalition partners.'}</Empty>
             ) : (
@@ -152,7 +152,7 @@ export function ParliamentScreen() {
       </div>
 
       <div className="grid g-main">
-        <Panel title="The parties" eyebrow="Seats and latest poll" pad={false}>
+        <Panel title="The parties" pad={false}>
           <div className="house-table-wrap">
             <table className="house-table">
               <thead>
@@ -217,7 +217,7 @@ function Compass({ g }: { g: GameState }) {
   const sy = (v: number) => pad + ((100 - v) / 200) * (S - pad * 2);
   const me = { x: sx(g.player.beliefs.economy), y: sy(g.player.beliefs.social) };
   return (
-    <Panel title="Where they stand" eyebrow="Economy and social">
+    <Panel title="Where they stand">
       <svg viewBox={`0 0 ${S} ${S}`} width="100%" style={{ display: 'block', maxWidth: 360, margin: '0 auto' }} role="img" aria-label="Party positions on economic and social axes">
         <rect x={pad} y={pad} width={S - pad * 2} height={S - pad * 2} fill="var(--bg-3)" stroke="var(--line-2)" />
         <line x1={S / 2} x2={S / 2} y1={pad} y2={S - pad} stroke="var(--line-2)" />
@@ -255,7 +255,7 @@ function PastElections({ g }: { g: GameState }) {
   const pp = playerParty(g);
   const rows = [...g.elections].filter((e) => e.kind !== 'confidence').reverse();
   return (
-    <Panel title="Past elections" eyebrow="Your record">
+    <Panel title="Past elections">
       {rows.length === 0 ? (
         <Empty>No elections yet. The first result will be recorded here.</Empty>
       ) : (
