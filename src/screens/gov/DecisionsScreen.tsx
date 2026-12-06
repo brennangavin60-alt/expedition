@@ -160,7 +160,7 @@ export function DecisionsScreen() {
             <Panel eyebrow="Free text" title="What do you want to do?">
               <div className="col" style={{ gap: 10 }}>
                 <textarea
-                  className="textarea gv-free"
+                  className="textarea gv-free" data-tour="decisions-text"
                   rows={5}
                   value={g.draft.text}
                   placeholder={`e.g. ${EXAMPLES[g.year % EXAMPLES.length]}`}
@@ -187,7 +187,7 @@ export function DecisionsScreen() {
             <Panel eyebrow="Queued for signing" title="The package">
               <Package />
               <div className="divider" />
-              <Button variant="primary" size="lg" iconRight="chevron" onClick={prepare} style={{ width: '100%' }}>
+              <Button variant="primary" size="lg" iconRight="chevron" onClick={prepare} data-tour="send" style={{ width: '100%' }}>
                 Send to cabinet
               </Button>
               <p className="faint gv-note" style={{ marginTop: 8 }}>
@@ -380,7 +380,7 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
             g={g}
             after={
               <div className="col" style={{ gap: 8 }}>
-                <Button variant="primary" size="lg" icon="edit" onClick={onSign} style={{ width: '100%' }}>
+                <Button variant="primary" size="lg" icon="edit" onClick={onSign} data-tour="sign" style={{ width: '100%' }}>
                   {passes ? 'Sign into law' : 'Put it to the house anyway'}
                 </Button>
                 {!passes && <p className="neg gv-note">If the vote is lost, last year's budget rolls over, approval takes a hit, rivals in your own party smell blood and the opposition may table a motion of no confidence.</p>}
