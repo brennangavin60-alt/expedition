@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { electionDue, startElectionNight } from '../../game/flow';
+import { isLeader } from '../../game/selectors';
 import { go, update, useGame } from '../../game/store';
 import { elSys, readEl } from './state';
 import { Button, Tabs } from '../../ui/kit';
@@ -15,7 +16,8 @@ type Tab = 'manifesto' | 'trail' | 'candidates';
 /** Before the count: manifesto, campaign trail and (for a founded party) candidates. Every step is optional. */
 export function CampaignScreen() {
   const g = useGame();
-  const [tab, setTab] = useState<Tab>('manifesto');
+  const leads = isLeader(g);
+  const [tab, setTab] = useState<Tab>(leads ? 'manifesto' : 'trail');
   const saved = readEl(g).draft;
   const [st, setSt] = useState<ManifestoState>({ drafts: saved?.year === g.gov.nextElectionYear ? saved.drafts : [], report: null, published: false });
   const first = useRef(true);
@@ -35,7 +37,7 @@ export function CampaignScreen() {
   const back = () => go(g.phase === 'government' ? 'briefing' : g.phase === 'opposition' ? 'opposition' : 'career');
 
   const tabs: { id: Tab; label: string }[] = [
-    { id: 'manifesto', label: 'Manifesto' },
+    ...(leads ? [{ id: 'manifesto' as Tab, label: 'Manifesto' }] : []),
     { id: 'trail', label: 'Campaign trail' },
     ...(found ? [{ id: 'candidates' as Tab, label: 'Candidates' }] : []),
   ];
@@ -43,14 +45,16 @@ export function CampaignScreen() {
   return (
     <div className="page el-page">
       <div className="page-head">
-        <div className="row" style={{ gap: 14 }}>
+        <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
           <Flag spec={g.country.flag} width={34} />
           <div>
             <span className="eyebrow">Election year {g.gov.nextElectionYear}</span>
             <h1>The campaign</h1>
             <p className="sub">
               {due ? `${g.country.titles.legislature} has been dissolved. ` : ''}
-              {found ? 'Three' : 'Two'} optional steps before the count: write the manifesto, decide where to campaign{found ? ', and pick your candidates' : ''}. Skip any of them and the count goes ahead on your current standing.
+              {leads
+                ? `${found ? 'Three' : 'Two'} optional steps before the count: write the manifesto, decide where to campaign${found ? ', and pick your candidates' : ''}. Skip any of them and the count goes ahead on your current standing.`
+                : 'Decide where to spend your campaign days. The default spreads them by population; skip this and the count goes ahead.'}
             </p>
           </div>
         </div>
@@ -64,7 +68,7 @@ export function CampaignScreen() {
 
       <div className="el-bar">
         <div className="el-bar-text">
-          <span className={published ? 'pos' : 'muted'}>{published ? `Manifesto published: ${g.gov.pledges.length} promises` : 'No new manifesto'}</span>
+          {leads && <span className={published ? 'pos' : 'muted'}>{published ? `Manifesto published: ${g.gov.pledges.length} promises` : 'No new manifesto'}</span>}
           <span className="faint num">
             {CAMPAIGN_DAYS - used.days} campaign day{CAMPAIGN_DAYS - used.days === 1 ? '' : 's'} unspent
           </span>
