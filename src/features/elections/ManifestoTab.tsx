@@ -47,6 +47,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
 
   const cost = async () => {
     setBusy(true);
+    setTimeout(() => document.getElementById("el-costing")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 60);
     try {
       const r = await costManifesto(g, drafts);
       setSt((s) => ({ ...s, report: r }));
@@ -68,7 +69,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
   return (
     <div className="grid g-main el-grid">
       <div className="col" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow="Step 1" title="Choose your promises" actions={<span className="faint num">{drafts.length} of {MIN_PLEDGES} to {MAX_PLEDGES}</span>}>
+        <Panel eyebrow="Promises" title="Choose your promises" actions={<span className="faint num">{drafts.length} of {MIN_PLEDGES} to {MAX_PLEDGES}</span>}>
           <Tabs<Group>
             size="sm"
             value={group}
@@ -102,7 +103,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
           )}
         </Panel>
 
-        <Panel eyebrow="Step 2" title="Costed by the fiscal council" actions={report && st.report ? <Tag tone={st.report.offline ? 'neutral' : 'accent'}>{st.report.offline ? 'Budget model only' : 'Council estimate'}</Tag> : undefined}>
+        <Panel id="el-costing" eyebrow="Costing" title="Costed by the fiscal council" actions={report && st.report ? <Tag tone={st.report.offline ? 'neutral' : 'accent'}>{st.report.offline ? 'Budget model only' : 'Council estimate'}</Tag> : undefined}>
           {drafts.length === 0 ? (
             <p className="muted">Add at least {MIN_PLEDGES} promises and the council will cost them against current revenue.</p>
           ) : (
@@ -246,41 +247,47 @@ function OwnPledge({ g, disabled, onAdd }: { g: GameState; disabled: boolean; on
   );
 }
 
-/** Where borrowing would end up: today's deficit, the package on top, and the 3% reference line. */
+/** Where the budget balance would end up: today's position, the package as a segment, and the 3% reference line. */
 function GapBar({ g, report }: { g: GameState; report: CouncilReport }) {
   const now = g.indicators.deficit;
   const net = report.net_cost_pct;
-  const max = Math.max(8, Math.ceil(Math.max(now, now + net) + 1));
+  const end = now + net;
+  const lo = Math.floor(Math.min(0, now, end)) - 1;
+  const hi = Math.max(6, Math.ceil(Math.max(now, end)) + 1);
   const ceiling = Math.max(3, now);
-  const pct = (v: number) => `${(Math.max(0, v) / max) * 100}%`;
-  const over = now + net > ceiling + 0.15;
+  const pos = (v: number) => `${((v - lo) / (hi - lo)) * 100}%`;
+  const width = `${(Math.abs(net) / (hi - lo)) * 100}%`;
+  const over = end > ceiling + 0.15;
   return (
-    <div className="el-gap" role="img" aria-label={`Deficit today ${now.toFixed(1)} percent of GDP. With the package ${report.implied_deficit.toFixed(1)} percent. Ceiling ${ceiling.toFixed(1)} percent.`}>
+    <div className="el-gap" role="img" aria-label={`Budget balance today: ${balanceWord(now)} percent of GDP. With the package: ${balanceWord(end)}. Ceiling: deficit ${ceiling.toFixed(1)}.`}>
       <div className="spread el-gap-top">
-        <span className="eyebrow">Borrowing, % of GDP</span>
+        <span className="eyebrow">Budget balance, % of GDP</span>
         <span className="num">
-          {now.toFixed(1)} today to {report.implied_deficit.toFixed(1)} with the package
+          {balanceWord(now)} today, {balanceWord(end)} with the package
         </span>
       </div>
       <div className="el-gap-track">
-        <div className="el-gap-now" style={{ width: pct(Math.min(now, now + net)) }} />
-        {net > 0 && <div className={`el-gap-add ${over ? 'is-over' : ''}`} style={{ left: pct(now), width: pct(net) }} />}
-        {net < 0 && <div className="el-gap-save" style={{ left: pct(now + net), width: pct(-net) }} />}
-        <div className="el-gap-ceiling" style={{ left: pct(ceiling) }} />
+        <div className="el-gap-zero" style={{ left: pos(0) }} />
+        <div className={`el-gap-seg ${net < 0 ? 'is-save' : over ? 'is-over' : ''}`} style={{ left: pos(Math.min(now, end)), width }} />
+        <div className="el-gap-now" style={{ left: pos(now) }} />
+        <div className="el-gap-ceiling" style={{ left: pos(ceiling) }} />
       </div>
-      <div className="spread faint el-gap-foot">
-        <span className="num">0</span>
-        <span>
-          Ceiling <span className="num">{ceiling.toFixed(1)}</span>
-          {report.gap_bn > 0 && (
-            <>
-              {' '}
-              · gap <span className="num neg">{fmtMoney(g, report.gap_bn)}</span> a year
-            </>
-          )}
-        </span>
-        <span className="num">{max}</span>
+      <div className="el-gap-axis faint num" aria-hidden>
+        <span style={{ left: pos(lo) }}>surplus {Math.abs(lo)}</span>
+        <span style={{ left: pos(0) }}>0</span>
+        <span style={{ left: pos(ceiling) }}>deficit {ceiling.toFixed(1)}</span>
+        <span style={{ left: pos(hi) }}>deficit {hi}</span>
+      </div>
+      <div className="faint el-gap-foot">
+        <span>Dark tick: today. Bar: what the package adds or saves. Dashed line: the ceiling.</span>
+        {report.gap_bn > 0 && (
+          <span>
+            Gap <span className="num neg">{fmtMoney(g, report.gap_bn)}</span> a year over the ceiling
+          </span>
+        )}
       </div>
     </div>
   );
 }
+
+const balanceWord = (v: number) => (v < 0 ? `surplus ${Math.abs(v).toFixed(1)}` : `deficit ${v.toFixed(1)}`);

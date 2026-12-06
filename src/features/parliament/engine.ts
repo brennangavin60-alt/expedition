@@ -176,14 +176,14 @@ export function ensureCabinet(s: GameState) {
   s.cabinet = s.cabinet.filter((m) => charOf(s, m.characterId));
   if (!(s.gov.inPower && isHead(s))) return;
   const free = PORTFOLIOS.filter((p) => !ministerFor(s, p.key));
-  if (!free.length) return;
+  if (!free.length || (s.cabinet.length > 0 && parliament(s).govReady)) return;
   const picked: Character[] = [];
   for (const p of free) {
     const pool = partyMembers(s).filter((c) => !isMinister(s, c.id) && !picked.includes(c));
     if (!pool.length) break;
     const countFac = (id?: string) => s.cabinet.filter((m) => m.factionId === id).length + picked.filter((x) => x.factionId === id).length;
     const scored = pool
-      .map((c) => ({ c, v: profile(s, c).competence * 0.55 + loyaltyOf(c) * 0.3 + (c.role === 'rival' && c.ambition > 70 ? 8 : 0) - countFac(c.factionId) * 9 + (p.key === 'finance' ? profile(s, c).competence * 0.15 : 0) }))
+      .map((c) => ({ c, v: profile(s, c).competence * 0.55 + loyaltyOf(c) * 0.3 + (c.role === 'rival' && c.ambition > 70 ? 8 : 0) - countFac(c.factionId) * 9 + (p.key === 'finance' ? profile(s, c).competence * 0.15 - (profile(s, c).weakness === 'Weak on the numbers' ? 20 : 0) : 0) }))
       .sort((a, b) => b.v - a.v || a.c.id.localeCompare(b.c.id));
     const best = scored[0].c;
     picked.push(best);
@@ -372,7 +372,7 @@ export function independentBloc(s: GameState): Set<string> {
   const total = s.country.seats;
   const ids = new Set<string>();
   const known = new Set(s.parties.map((p) => p.id));
-  for (const id of Object.keys(s.gov.seats)) if (!known.has(id) || id === 'independents') ids.add(id);
+  for (const id of Object.keys(s.gov.seats)) if ((!known.has(id) || id === 'independents') && !s.gov.governing.includes(id)) ids.add(id);
   if (ids.size === 0) {
     let acc = 0;
     const small = s.parties
@@ -758,11 +758,12 @@ export function defeatAftermath(s: GameState): string[] {
 
 // ------------------------------------------------------------------ capital earning
 
-export function earnYearlyCapital(s: GameState, passed: boolean, forced: boolean) {
-  if (passed && !forced) addCapital(s, 3, 'Won the vote in the house');
-  if (s.approval >= 55) addCapital(s, 3, 'High approval');
-  else if (s.approval >= 45) addCapital(s, 1.5, 'Steady approval');
+export function earnYearlyCapital(s: GameState, passed: boolean, forced: boolean, contested = true) {
+  if (passed && !forced) addCapital(s, contested ? 3 : 1, contested ? 'Won a contested vote in the house' : 'Won the vote in the house');
+  if (s.approval >= 55) addCapital(s, 2.5, 'High approval');
+  else if (s.approval >= 45) addCapital(s, 1, 'Steady approval');
   else if (s.approval < 30) addCapital(s, -2, 'Low approval drains your standing');
+  if (s.capital > 75) addCapital(s, -2, 'Unspent standing fades');
 }
 
 export const capitalBand = (n: number) => (n >= 70 ? 'Strong' : n >= 40 ? 'Adequate' : n >= 15 ? 'Thin' : 'Spent');

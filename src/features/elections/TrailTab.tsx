@@ -78,7 +78,7 @@ export function TrailTab({ g }: { g: GameState }) {
   return (
     <div className="col" style={{ gap: 'var(--gap)' }}>
       <Panel
-        eyebrow="Step 3"
+        eyebrow="Campaign trail"
         title="Where to spend the campaign"
         actions={
           <div className="row" style={{ gap: 6 }}>
