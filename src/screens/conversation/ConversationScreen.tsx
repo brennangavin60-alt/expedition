@@ -15,7 +15,10 @@ import {
 import type { GameState } from '../../game/state';
 import { go, useGame, useStore } from '../../game/store';
 import { Sparkline } from '../../ui/charts';
-import { Button, Delta, Empty, Spinner } from '../../ui/kit';
+import { Button, Delta, Empty } from '../../ui/kit';
+import { Reveal, useSequencer } from '../../features/media/reveal';
+import { MicButton } from '../../features/media/voice';
+import '../../features/media/media.css';
 import './conversation.css';
 
 const PLACEHOLDER = (mode: ConversationMode, role: LiveConv['playerRole'], g: GameState) => {
@@ -27,6 +30,10 @@ const PLACEHOLDER = (mode: ConversationMode, role: LiveConv['playerRole'], g: Ga
       return 'Make your case to the audience, or hit back at a rival.';
     case 'questions':
       return role === 'asker' ? `Put your question to the ${t.headOfGov}.` : 'Answer the question. The chamber is listening.';
+    case 'press_conference':
+      return 'Answer the reporter. Short, specific answers get fewer follow-ups.';
+    case 'negotiation':
+      return 'Make an offer, or say what you need in return.';
     case 'focus_group':
       return 'Describe a policy to the panel, or ask them a question.';
     default:
@@ -139,6 +146,29 @@ function Score({ conv, g }: { conv: LiveConv; g: GameState }) {
           <p>{sc.deal || 'Nothing was agreed.'}</p>
         </div>
       )}
+      {conv.mode === 'negotiation' && (
+        <div className="cv-deal">
+          <div className="eyebrow">{sc.deal ? 'Deal' : 'No deal'}</div>
+          <p>{sc.deal || 'The talks ended without an agreement.'}</p>
+        </div>
+      )}
+      {conv.mode === 'press_conference' && (
+        <div className="cv-outlets">
+          <div className="eyebrow">How each outlet took it</div>
+          <ul>
+            {conv.participants.map((p) => {
+              const raw = (sc as { outlets?: { id: string; delta: number }[] }).outlets?.find((o) => o.id === p.id)?.delta;
+              const d = Math.round(Math.max(-10, Math.min(10, Number(raw) || 0)));
+              return (
+                <li key={p.id}>
+                  <span>{p.role.split(', ').slice(-1)[0]}</span>
+                  <span className={`num ${d > 1 ? 'pos' : d < -1 ? 'neg' : 'faint'}`}>{d > 1 ? 'Impressed' : d < -1 ? 'Unconvinced' : 'Unmoved'}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
       {conv.offline && <p className="cv-offline faint">Offline assessment: the scoring service could not be reached, so this was marked on answer detail and audience reaction alone.</p>}
     </section>
   );
@@ -159,6 +189,12 @@ export function ConversationScreen() {
     opened.current = convId;
     void aiOpens();
   }, [convId, empty]);
+
+  // lines that arrive while the screen is open are revealed progressively; older ones show at once
+  const baseline = useRef({ id: '', n: 0 });
+  if (conv && baseline.current.id !== conv.id) baseline.current = { id: conv.id, n: conv.lines.length };
+  const animate = useMemo(() => (conv?.lines ?? []).map((l, i) => !l.isPlayer && i >= baseline.current.n), [conv?.lines]);
+  const seq = useSequencer(animate, conv?.id ?? '');
 
   const nLines = conv?.lines.length ?? 0;
   useEffect(() => {
@@ -244,15 +280,18 @@ export function ConversationScreen() {
           </div>
         </header>
 
-        <div className="cv-transcript" aria-live="polite">
-          {conv.lines.map((l, i) => (
+        <div className="cv-transcript" aria-live="polite" aria-busy={seq.running} onClick={seq.running ? seq.skipAll : undefined}>
+          {conv.lines.map((l, i) => {
+            const st = seq.stateOf(i);
+            if (st === 'wait') return null;
+            return (
             <article key={i} className={`cv-line ${l.isPlayer ? 'is-player' : ''}`}>
               <div className="cv-who">
                 <span className="cv-name">{l.speaker}</span>
                 <span className="cv-role">{l.role}</span>
               </div>
               <p className="cv-text">
-                <StageText text={l.text} />
+                <Reveal text={l.text} state={st} onDone={() => seq.finish(i)} render={(shown) => <StageText text={shown} />} />
               </p>
               {l.isPlayer && l.meter !== undefined && (
                 <div className="cv-note num">
@@ -261,17 +300,28 @@ export function ConversationScreen() {
                 </div>
               )}
             </article>
-          ))}
+            );
+          })}
           {waiting && (
-            <div className="cv-wait faint">
-              <Spinner size={13} />
-              <span>{conv.lines.length ? responding : 'The session is starting…'}</span>
+            <div className="cv-skel" role="status" aria-label={conv.lines.length ? responding : 'The session is opening'}>
+              <span />
+              <span />
+              <span />
             </div>
           )}
-          <div ref={endRef} />
+          <div ref={endRef} className="cv-end" />
         </div>
 
         {conv.offline && !conv.score && <p className="cv-offline faint">Running offline: scripted questions are standing in for the AI participants.</p>}
+
+        {scoring && (
+          <div className="cv-skel" role="status" aria-label="Marking the session">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
 
         {conv.score ? (
           <>
@@ -292,8 +342,8 @@ export function ConversationScreen() {
               <Button variant="ghost" onClick={abandonConversation} disabled={scoring}>
                 Leave without scoring
               </Button>
-              <Button variant="primary" loading={scoring} onClick={() => void finishConversation()}>
-                Score this session
+              <Button variant="primary" disabled={scoring} onClick={() => void finishConversation()}>
+                {scoring ? 'Scoring' : 'Score this session'}
               </Button>
             </div>
           </section>
@@ -323,6 +373,7 @@ export function ConversationScreen() {
               rows={4}
               maxLength={1200}
             />
+            <MicButton onText={(chunk) => setText((t) => `${t.trimEnd()}${t.trim() ? ' ' : ''}${chunk}`.slice(0, 1200))} disabled={waiting || conv.lines.length === 0} />
             <div className="cv-composer-foot">
               <span className="num faint">
                 {text.length}/1200 · {mine}/{cap}
