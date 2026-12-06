@@ -253,7 +253,7 @@ export function runConfidenceVote(): ConfidenceResult {
       g.approval = round(g.approval - 2, 1);
       for (const c of rivals(g)) c.ambition = clamp(c.ambition + 12, 0, 100);
       g.career.mpSupport = clamp(g.career.mpSupport - 12, 0, 100);
-      consequences.push('The government has fallen and the legislature is dissolved. A general election follows.', 'Approval down 2 points. Unity down 10.', `Support among your own ${g.country.titles.member}s down 12 points. Rivals are already counting.`);
+      consequences.push('The government has fallen and the legislature is dissolved. A general election follows.', `Support among your own ${g.country.titles.member}s down 12 points. Rivals are already counting.`);
       addNews(g, g.country.titles.legislatureShort, `${res.detail} An election has been called.`, 'bad');
     }
     consequences.unshift(`Approval ${wasApproval.toFixed(1)}% to ${g.approval.toFixed(1)}%. Party unity ${Math.round(was)} to ${Math.round(g.gov.partyUnity)}.`);

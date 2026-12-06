@@ -39,8 +39,11 @@ export function buildConstituencies(country: Country): Constituency[] {
 
 function seatName(r: Region, i: number, n: number): string {
   if (n === 1) return r.name;
-  if (i < SUFFIX.length) return `${r.name} ${SUFFIX[i]}`;
-  return `${r.name} ${SUFFIX[i % SUFFIX.length]} ${Math.floor(i / SUFFIX.length) + 1}`;
+  // avoid "Galway & West West" or "Munster South North" when the region name already ends in a direction
+  const directional = /(North|South|East|West)$/.test(r.name);
+  const sfx = directional ? ['Central', 'Inner', 'Outer', 'Upper', 'Lower', 'Mid', 'Coast', 'Rural'] : SUFFIX;
+  if (i < sfx.length) return `${r.name} ${sfx[i]}`;
+  return `${r.name} ${sfx[i % sfx.length]} ${Math.floor(i / sfx.length) + 1}`;
 }
 
 function allocate(regions: Region[], total: number): Record<string, number> {

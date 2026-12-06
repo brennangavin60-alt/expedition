@@ -6,7 +6,8 @@ This release extends the original Mandate build without replacing any of its scr
 
 ### Status, honestly
 - Verified headlessly: typecheck, production build, and the check scripts for the turn loop, economy, parliament, elections (including the STV count), people, media, world, meta (demo mode and save migration) and core flows (opposition years, confidence vote, leadership contest, custom and historical starts) all pass.
-- Browser-checked by the feature builders on their own screens, with some mobile views. A full career played start to finish in the browser, and every screen at laptop and phone widths, has **not** been checked yet.
+- Browser-checked in the integrated build: title, settings, demo mode, the crash briefing through decisions, the vote preview, signing, results and the approval "Why?" breakdown; every in-government screen at phone width (390px); election night with the STV count and coalition options; the TV debate and the no-confidence vote using live AI. A full career played start to finish in the browser has **not** been done.
+- Fixes from that pass: results figures stayed on last year's values (the number animation stopped early in development mode, and on any interrupted animation); several screens were wider than a phone because of a wide table and chart tabs; "Why?" tags overlapped unit labels on indicator cards; the mobile nav did not scroll to the current screen; constituency names like "Galway & West West"; election-night writing quoting vote shares to 14 decimal places; "Leader of Sinn Féin, Sinn Féin" in debates; a duplicated line after a lost confidence vote; "1 item need a response".
 - The main bundle is about 660 kB (200 kB gzipped). Demo answers are split out and load on first use; further code-splitting is not done yet.
 - AI effect estimates stay bounded and uncertain. The deterministic model decides the numbers and the AI only writes the words.
 

@@ -22,7 +22,10 @@
 .gv-ind[type='button']:not(:disabled) { cursor: pointer; }
 .gv-ind:hover { border-color: var(--line-2); }
 .gv-ind.is-active { border-color: var(--accent); }
-.gv-ind-row { align-items: flex-end; }
+.gv-ind-row { align-items: flex-end; gap: 8px; }
+.gv-ind-row svg { max-width: 55%; }
+/* the unit label sits top right, so the hint goes bottom right */
+.gv-ind .why-hint { top: auto; bottom: 10px; }
 .gv-ind-val { font-size: 24px; font-weight: 500; line-height: 1.1; }
 
 /* step trail */
@@ -58,6 +61,11 @@
 .gv-callout.is-neg { border-left-color: var(--neg); }
 .gv-callout.is-accent { border-left-color: var(--accent); }
 .gv-callout > svg { flex: none; color: var(--text-2); }
+@media (max-width: 560px) {
+  .gv-callout { flex-wrap: wrap; }
+  .gv-callout > .grow { flex-basis: calc(100% - 40px); }
+  .gv-callout > .btn { width: 100%; justify-content: center; }
+}
 .gv-callout.is-neg > svg { color: var(--neg); }
 
 /* events */
@@ -75,6 +83,9 @@
 .gv-table th { text-align: left; font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); padding: 6px 8px; border-bottom: 1px solid var(--line); }
 .gv-table td { padding: 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .gv-table tr:last-child td { border-bottom: 0; }
+@media (max-width: 640px) {
+  .gv-table { display: block; overflow-x: auto; }
+}
 .gv-table .r { text-align: right; }
 .gv-clip { max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

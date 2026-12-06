@@ -138,14 +138,14 @@ function loadFlavour(g: GameState, r: ElectionResult): Promise<Flavour> {
       top: Object.entries(c.shares)
         .sort((a, b) => b[1] - a[1])
         .slice(0, 3)
-        .map(([id, v]) => ({ party: name(id), share: v })),
+        .map(([id, v]) => ({ party: name(id), share: Math.round(v * 10) / 10 })),
     }));
   const seat = r.constituencies.find((c) => c.isPlayer);
   const body = {
     country: g.country.name,
     label: r.label,
     kind: r.kind,
-    shares: named(r.shares),
+    shares: Object.fromEntries(Object.entries(named(r.shares)).map(([k, v]) => [k, Math.round(v * 10) / 10])),
     seats: named(r.seats),
     total_seats: r.totalSeats,
     majority: majority(r.totalSeats),

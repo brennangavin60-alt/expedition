@@ -134,7 +134,7 @@ export function BriefingScreen() {
       <div className="grid g-main">
         <div className="col" style={{ gap: 'var(--gap)' }}>
           <Panel
-            eyebrow={`${events.length} item${events.length === 1 ? '' : 's'} need a response`}
+            eyebrow={`${events.length} ${events.length === 1 ? 'item needs' : 'items need'} a response`}
             title="On your desk"
             actions={
               g.gov.step !== 'results' && !due ? (
