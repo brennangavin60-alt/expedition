@@ -12,6 +12,9 @@ import { LensBar, Legend, MapControls, RegionCard } from '../features/map/MapOve
 import { SCREEN_LENS } from '../features/map/lenses';
 import { useMapUi, type DockMode } from '../features/map/store';
 import { MuteSlot } from './MuteSlot';
+import { SceneHost } from '../features/scenes/SceneHost';
+import { sceneFor } from '../features/scenes/registry';
+import { useSceneUi } from '../features/scenes/store';
 import './shell.css';
 
 const MapStage = lazy(() => import('../features/map/MapStage'));
@@ -71,9 +74,11 @@ export function CommandShell({ g, nav, screenId, children, menu }: { g: GameStat
   const mode: DockMode = dock === 'closed' ? 'closed' : autoWide || dock === 'wide' ? 'wide' : 'open';
   const dw = dockWidth(mode, vp.w);
   const inset = mobile ? { left: 0, right: 0, top: 0, bottom: 0 } : { left: 96, right: dw, top: 120, bottom: 150 };
+  useSceneUi((s) => s.rev);
+  const hasScene = !!sceneFor(g, screenId);
 
   return (
-    <div className={`cc ${mobile ? 'is-mobile' : ''} dock-${mode}`} style={{ ['--dock-w' as string]: `${dw}px` }}>
+    <div className={`cc ${mobile ? 'is-mobile' : ''} dock-${mode} ${hasScene ? 'has-scene' : ''}`} style={{ ['--dock-w' as string]: `${dw}px` }}>
       <div className="cc-map" aria-label={`Map of ${g.country.name}`}>
         <Suspense fallback={<div className="mp-stage is-loading" />}>
           <MapStage country={g.country} seed={g.seed} g={g} inset={inset} />
@@ -90,6 +95,7 @@ export function CommandShell({ g, nav, screenId, children, menu }: { g: GameStat
           </div>
         </div>
         <Coords g={g} />
+        <SceneHost g={g} screenId={screenId} narrow={mobile} />
       </div>
       <Rail g={g} nav={nav} screenId={screenId} />
       <section className="cc-dock" aria-label="Page">

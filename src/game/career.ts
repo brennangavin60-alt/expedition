@@ -1333,7 +1333,7 @@ export function localOutlook(g: GameState): 'Strong' | 'Open' | 'Weak' {
   return margin >= 3 ? 'Strong' : margin >= -3 ? 'Open' : 'Weak';
 }
 
-function buildLocalElection(s: GameState): ElectionResult {
+export function buildLocalElection(s: GameState): ElectionResult {
   const rng = makeRng(s.seed, `local-${s.t}`);
   const region = homeRegion(s);
   const pid = s.playerPartyId;
