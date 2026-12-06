@@ -3,7 +3,8 @@ import { useGame } from '../../game/store';
 import { Delta, Empty, Panel, Tag } from '../../ui/kit';
 import { usePending } from './ai';
 import { JOB_LABEL, MoodBar, lifeTone } from './CitizenCards';
-import { cashFormatter, fallbackText } from './citizens';
+import { cashFormatter } from './citizens';
+import { fallbackText } from './text';
 import type { CitizensState } from './types';
 import './people.css';
 

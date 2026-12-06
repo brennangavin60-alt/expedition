@@ -376,20 +376,22 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
 
       <div className="col gv-sticky pl-first" style={{ gap: 'var(--gap)' }}>
         <Panel eyebrow={`Estimated vote in ${t.legislatureShort}`} title={passes ? 'Likely to pass' : 'Likely to fall'}>
-          <VoteCount g={g} />
-          <div className="divider" />
-          <div className="col" style={{ gap: 8 }}>
-            <Button variant="primary" size="lg" icon="edit" onClick={onSign} style={{ width: '100%' }}>
-              {passes ? 'Sign into law' : 'Put it to the house anyway'}
-            </Button>
-            <VoteActions />
-            <Button variant="ghost" icon="back" onClick={onBack}>
-              Back to the drafting table
-            </Button>
-          </div>
-          {!passes && <p className="neg gv-note" style={{ marginTop: 8 }}>If the vote is lost, last year's budget rolls over, approval takes a hit, rivals in your own party smell blood and the opposition may table a motion of no confidence.</p>}
-          <div className="divider" />
-          <CapitalMeter compact />
+          <VoteCount
+            g={g}
+            after={
+              <div className="col" style={{ gap: 8 }}>
+                <Button variant="primary" size="lg" icon="edit" onClick={onSign} style={{ width: '100%' }}>
+                  {passes ? 'Sign into law' : 'Put it to the house anyway'}
+                </Button>
+                {!passes && <p className="neg gv-note">If the vote is lost, last year's budget rolls over, approval takes a hit, rivals in your own party smell blood and the opposition may table a motion of no confidence.</p>}
+                <VoteActions />
+                <Button variant="ghost" icon="back" onClick={onBack}>
+                  Back to the drafting table
+                </Button>
+                <CapitalMeter compact />
+              </div>
+            }
+          />
         </Panel>
       </div>
     </div>
