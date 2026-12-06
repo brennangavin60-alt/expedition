@@ -4,7 +4,9 @@ import { INDICATOR_META, type IndicatorKey } from '../../../shared/types';
 import { clamp, makeRng } from '../../engine/rng';
 import { addNews, remember } from '../../game/common';
 import { startFocusGroup, startInterview, startQuestions } from '../../game/conv';
-import { advanceOppositionYear, electionDue, prepareGeneralElection, runLeadershipContest, type ContestResult } from '../../game/flow';
+import { oppositionByElection } from '../../game/career';
+import { core } from '../../game/coreState';
+import { advanceOppositionYear, electionDue, prepareGeneralElection, runLeadershipContest } from '../../game/flow';
 import { governmentApprovalAI, headOfGovernment, partyById, playerParty, tickLabel } from '../../game/selectors';
 import { getGame, update, useGame } from '../../game/store';
 import { Sparkline } from '../../ui/charts';
@@ -12,6 +14,8 @@ import { PartyChip, PartyLogo } from '../../ui/emblems';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Button, Delta, Empty, Panel, toast } from '../../ui/kit';
 import { ContestModal } from '../career/ContestModal';
+import { ByElectionModal } from '../career/NextStep';
+import { WhyButton, WhyProvider } from '../../ui/why';
 import { Slot } from '../../ui/slots';
 import './house.css';
 
@@ -80,7 +84,6 @@ export function OppositionScreen() {
   const [open, setOpen] = useState<null | 'policy' | 'focus'>(null);
   const [draft, setDraft] = useState('');
   const [ending, setEnding] = useState(false);
-  const [contest, setContest] = useState<ContestResult | null>(null);
 
   const spend = (cost: number) =>
     update((s) => {
@@ -159,12 +162,13 @@ export function OppositionScreen() {
     toast(won ? 'The motion carried. An election will be called when you end the year.' : 'The motion failed. The government held its numbers.', won ? 'good' : 'error');
   };
 
-  const faceChallenge = () => setContest(runLeadershipContest('defence'));
+  const faceChallenge = () => runLeadershipContest('defence');
 
   const endYear = async () => {
     setEnding(true);
     try {
       await advanceOppositionYear();
+      oppositionByElection();
       if (electionDue(getGame())) prepareGeneralElection();
     } finally {
       setEnding(false);
@@ -176,8 +180,11 @@ export function OppositionScreen() {
   const forced = yearsToElection <= 0;
   const hist = g.history.slice(-8);
   const prev = g.history.length >= 2 ? g.history[g.history.length - 2] : undefined;
+  const last = g.history[g.history.length - 1];
+  const byAt = core(g).byElectionAt;
 
   return (
+    <WhyProvider>
     <div className="page">
       <div className="page-head">
         <div>
@@ -194,8 +201,21 @@ export function OppositionScreen() {
           <span className="num muted">
             {ap}/{g.career.maxAp}
           </span>
+          <Button variant={ap === 0 ? 'primary' : 'secondary'} iconRight="chevron" loading={ending} onClick={endYear}>
+            {forced ? 'Go to the country' : 'End the year'}
+          </Button>
         </div>
       </div>
+
+      {byAt !== undefined && !g.career.parliamentSeat && (
+        <div className="hs-warn">
+          <Icon name="vote" size={22} />
+          <div className="hs-warn-body">
+            <strong>By-election in {g.country.regions.find((r) => r.id === g.player.regionId)?.name ?? 'your home area'}, {byAt - g.t <= 2 ? 'next year' : `in ${Math.ceil((byAt - g.t) / 2)} years`}</strong>
+            <span className="muted">You lead the party but have no seat. Win this one and you can sit in {t.legislatureShort}. Touring the country and your approval decide it.</span>
+          </div>
+        </div>
+      )}
 
       <div className="hs-lead">
         <div className="hs-side is-player">
@@ -209,10 +229,10 @@ export function OppositionScreen() {
               <span className="num hs-fig-n">{ownSeats}</span>
               <span className="faint">seats</span>
             </div>
-            <div className="hs-fig">
+            <WhyButton k="approval" year={last?.year ?? g.year} causes={last?.causes} from={prev?.approval ?? g.approval} to={g.approval} className="hs-fig">
               <span className="num hs-fig-n">{Math.round(g.approval)}%</span>
               <span className="faint">your approval</span>
-            </div>
+            </WhyButton>
             <div className="hs-fig">
               <span className="num hs-fig-n">{Math.round(g.career.mpSupport)}%</span>
               <span className="faint">support from {t.member}s</span>
@@ -337,7 +357,7 @@ export function OppositionScreen() {
                   const m = INDICATOR_META[k];
                   const now = g.indicators[k];
                   return (
-                    <div className="hs-ind" key={k}>
+                    <WhyButton className="hs-ind" key={k} k={k} year={last?.year ?? g.year} causes={last?.causes} from={prev?.indicators[k] ?? now} to={now}>
                       <span className="faint">{m.label}</span>
                       <div className="hs-ind-row">
                         <span className="num hs-ind-val">
@@ -347,7 +367,7 @@ export function OppositionScreen() {
                         <Sparkline data={hist.map((h) => h.indicators[k])} width={84} height={28} />
                       </div>
                       {prev && <Delta value={now - prev.indicators[k]} good={m.good} decimals={m.decimals} />}
-                    </div>
+                    </WhyButton>
                   );
                 })}
               </div>
@@ -393,7 +413,9 @@ export function OppositionScreen() {
         </Button>
       </div>
 
-      <ContestModal result={contest} onClose={() => setContest(null)} />
+      <ByElectionModal />
+      <ContestModal />
     </div>
+    </WhyProvider>
   );
 }
