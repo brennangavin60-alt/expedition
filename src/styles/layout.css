@@ -70,16 +70,16 @@
 .nav-item:hover { color: var(--text); background: var(--bg-2); }
 .nav-item.is-active { color: var(--text); background: var(--bg-3); }
 .nav-item.is-active::before { content: ''; position: absolute; left: -10px; top: 6px; bottom: 6px; width: 2px; background: var(--accent); }
-.nav-item .badge { margin-left: auto; font-size: 10.5px; font-family: var(--font-num); padding: 0 5px; border-radius: 2px; background: var(--accent); color: var(--accent-ink); }
+.nav-item .badge { margin-left: auto; font-size: 11px; font-family: var(--font-num); min-width: 18px; text-align: center; padding: 0 5px; border-radius: 9px; background: var(--text); color: var(--bg); }
 .nav-sep { height: 1px; background: var(--line); margin: 10px 4px; }
 .nav-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .party-strip { display: flex; align-items: center; gap: 10px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-2); margin-bottom: 8px; }
 .party-strip .bar { width: 3px; align-self: stretch; background: var(--party); }
 
 .main { min-width: 0; overflow-x: clip; }
-.page { max-width: 1280px; margin: 0 auto; padding: 28px 32px 80px; display: flex; flex-direction: column; gap: 20px; }
+.page { max-width: 1280px; margin: 0 auto; padding: 32px 32px 80px; display: flex; flex-direction: column; gap: var(--s4); }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.page-head h1 { font-size: 26px; }
+.page-head h1 { font-size: 28px; }
 .page-head .sub { color: var(--text-2); margin-top: 4px; max-width: 70ch; }
 
 .grid { display: grid; gap: var(--gap); }

@@ -96,10 +96,10 @@ export function CabinetScreen() {
           })}
         </div>
         <div className="col gv-sticky" style={{ gap: 'var(--gap)' }}>
-          <Panel eyebrow="Your standing" title="What you can spend">
+          <Panel title="What you can spend">
             <CapitalMeter />
           </Panel>
-          <Panel eyebrow="Backroom" title="Promises and rebels">
+          <Panel title="Promises and rebels">
             <DealsList />
             <OutsideWhip />
             {g.gov.partyUnity < 50 && <p className="muted pl-small">Party unity is {Math.round(g.gov.partyUnity)}. Below 45, rebellions grow.</p>}
@@ -142,7 +142,7 @@ function Candidate({ c, cost, onPick }: { c: Character; cost: number; onPick: ()
           {pr.strength}. {pr.weakness}.
         </div>
       </div>
-      <Button size="sm" variant="primary" onClick={onPick} disabled={g.capital < cost}>
+      <Button size="sm" variant="secondary" onClick={onPick} disabled={g.capital < cost}>
         {cost ? `Appoint · ${cost}` : 'Appoint'}
       </Button>
     </div>

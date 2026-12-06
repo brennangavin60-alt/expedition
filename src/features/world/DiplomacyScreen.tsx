@@ -78,7 +78,7 @@ function IssueCard({ issue, onTalk }: { issue: DiplomacyIssue; onTalk: () => voi
             </div>
             {issue.negotiable && (
               <div className="row wrap">
-                <Button variant="primary" onClick={onTalk}>
+                <Button variant="secondary" onClick={onTalk}>
                   Negotiate with {leader?.name ?? 'their envoy'}
                 </Button>
                 <span className="wd-note">Up to four exchanges. A good deal beats the options above; no deal leaves you worse off than declining.</span>
@@ -108,9 +108,7 @@ export function DiplomacyScreen() {
     <div className="page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Foreign affairs</div>
           <h1>Diplomacy</h1>
-          <p className="sub">Who we trade with, how they feel about us, and what is on the table this year. Every choice has a price somewhere else.</p>
         </div>
       </div>
       <div className="wd-split">
@@ -126,7 +124,7 @@ export function DiplomacyScreen() {
             ),
           )}
           {recent.length > 0 && (
-            <Panel eyebrow="Earlier" title="What you agreed before">
+            <Panel title="What you agreed before">
               <div className="col" style={{ gap: 10 }}>
                 {recent.map((i) => (
                   <div key={i.id} className="wd-brief-row">
@@ -140,7 +138,7 @@ export function DiplomacyScreen() {
             </Panel>
           )}
         </div>
-        <Panel eyebrow="Relationships" title="Partners and blocs" actions={<Button variant="ghost" size="sm" onClick={() => go('world')}>League table</Button>}>
+        <Panel title="Partners and blocs" actions={<Button variant="ghost" size="sm" onClick={() => go('world')}>League table</Button>}>
           {g.partners.length === 0 ? <Empty>No partners yet.</Empty> : g.partners.map((p) => <PartnerCard key={p.id} p={p} />)}
           <p className="wd-note" style={{ marginTop: 12 }}>
             Shares and exposure are rounded estimates. Warmer relations add a little to growth; cooler ones take a little away. Foreign leaders are fictional.

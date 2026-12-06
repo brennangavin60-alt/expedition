@@ -97,7 +97,7 @@ function Result({ result, fresh }: { result: SpeechResult; fresh: boolean }) {
         )}
       </section>
 
-      <Panel eyebrow="How it landed" title="Voter groups">
+      <Panel title="Voter groups">
         <ul className="md-groups">
           {result.groups.map((gr) => (
             <li key={gr.group}>
@@ -110,7 +110,7 @@ function Result({ result, fresh }: { result: SpeechResult; fresh: boolean }) {
       </Panel>
 
       <div className="md-cols">
-        <Panel eyebrow="The press" title="Reaction">
+        <Panel title="Reaction">
           <ul className="md-quotes" onClick={seq.skipAll}>
             {result.press.map((p, i) => (
               <li key={p.outletId} className={seq.stateOf(i) === 'wait' ? 'is-wait' : ''}>
@@ -137,7 +137,7 @@ function Result({ result, fresh }: { result: SpeechResult; fresh: boolean }) {
       </div>
 
       {result.social.length > 0 && (
-        <Panel eyebrow="Online" title="Social feed">
+        <Panel title="Social feed">
           <ul className="md-social">
             {result.social.map((p, i) => (
               <li key={p.handle + i} className={seq.stateOf(socialIdx + i) === 'wait' ? 'is-wait' : ''}>
@@ -153,7 +153,7 @@ function Result({ result, fresh }: { result: SpeechResult; fresh: boolean }) {
         </Panel>
       )}
 
-      <Panel eyebrow="What it changes" title="Effects">
+      <Panel title="Effects">
         <div className="md-effects">
           {effects
             .filter((e) => !e.group)
@@ -232,14 +232,14 @@ export function SpeechScreen() {
         {!sp.result && (
           <div className="md-write">
             <aside className="md-notes">
-              <Panel eyebrow="Before you speak" title="What is expected">
+              <Panel title="What is expected">
                 <ul className="md-list">
                   {sp.expected.map((e) => (
                     <li key={e}>{e}</li>
                   ))}
                 </ul>
               </Panel>
-              <Panel eyebrow="Listening" title="Who is watching">
+              <Panel title="Who is watching">
                 <ul className="md-watch">
                   {sp.watching.map((k) => (
                     <li key={k}>

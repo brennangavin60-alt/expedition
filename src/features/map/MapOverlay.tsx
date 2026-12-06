@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import './map.css';
 import type { GameState } from '../../game/state';
 import { LENSES, lensById, type RGB } from './lenses';
 import { useMapUi } from './store';

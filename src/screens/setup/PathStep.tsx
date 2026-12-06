@@ -21,11 +21,10 @@ function JoinCard({ country, party, fit, best, selected, onPick }: { country: Co
   const gov = party.id === country.governingPartyId;
   return (
     <button type="button" className={`sx-card sx-party ${selected ? 'is-on' : ''}`} aria-pressed={selected} onClick={onPick} style={{ ['--pc' as string]: party.color }}>
-      <span className="sx-party-bar" />
       <div className="spread">
         <PartyChip color={party.color} short={party.short} />
         <span className="row" style={{ gap: 4 }}>
-          {best && <Tag tone="accent">Closest match</Tag>}
+          {best && <Tag>Closest match</Tag>}
           {gov && <Tag>In government</Tag>}
         </span>
       </div>

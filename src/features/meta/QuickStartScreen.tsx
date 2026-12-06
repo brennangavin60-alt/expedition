@@ -43,9 +43,8 @@ export function QuickStartScreen() {
       </div>
 
       <div className="mt-qs-grid">
-        {QUICK_STARTS.map((q, i) => (
+        {QUICK_STARTS.map((q) => (
           <button key={q.id} type="button" className="mt-qs" onClick={() => go(q.id)}>
-            <span className="num faint">{String(i + 1).padStart(2, '0')}</span>
             <strong>{q.title}</strong>
             <span className="mt-qs-blurb">{q.blurb}</span>
             <span className="muted">{q.detail}</span>
@@ -67,7 +66,7 @@ export function QuickStartScreen() {
         />
         {ai === false && !demo && (
           <div className="row" style={{ marginTop: 10 }}>
-            <Button size="sm" variant="primary" onClick={() => set({ demo: true })}>
+            <Button size="sm" variant="secondary" onClick={() => set({ demo: true })}>
               Turn on demo mode
             </Button>
           </div>

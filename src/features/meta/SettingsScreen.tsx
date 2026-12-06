@@ -52,9 +52,7 @@ export function SettingsScreen() {
     <div className="page mt-page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">Preferences</div>
           <h1>Settings</h1>
-          <p className="sub">Saved in this browser. They apply to every game you start.</p>
         </div>
         <Button variant="secondary" icon="back" onClick={closePage}>
           Back
@@ -63,7 +61,7 @@ export function SettingsScreen() {
 
       <div className="grid g-2 mt-settings">
         <div className="col" style={{ gap: 'var(--gap)' }}>
-          <Panel eyebrow="Look" title="Appearance">
+          <Panel title="Appearance">
             <div className="mt-seg" role="radiogroup" aria-label="Theme">
               {(['dark', 'light'] as const).map((t) => (
                 <button key={t} type="button" role="radio" aria-checked={theme === t} className={theme === t ? 'is-on' : ''} onClick={() => setTheme(t)}>
@@ -90,7 +88,7 @@ export function SettingsScreen() {
             </div>
           </Panel>
 
-          <Panel eyebrow="Play" title="Input and feedback">
+          <Panel title="Input and feedback">
             <Toggle
               label="Voice input"
               checked={s.voice}
@@ -115,7 +113,7 @@ export function SettingsScreen() {
             </div>
           </Panel>
 
-          <Panel eyebrow="First turn" title="Tutorial">
+          <Panel title="Tutorial">
             <Toggle label="Guide me through my first government turn" checked={s.tutorial} onChange={(v) => s.set({ tutorial: v, tutorialDone: v ? false : s.tutorialDone })} hint="Short tips pinned to the screen. You can skip at any point." />
             {game && (
               <div className="row wrap" style={{ marginTop: 10 }}>
@@ -135,7 +133,7 @@ export function SettingsScreen() {
         </div>
 
         <div className="col" style={{ gap: 'var(--gap)' }}>
-          <Panel eyebrow="Offline" title="Demo mode">
+          <Panel title="Demo mode">
             <Toggle
               label="Demo mode"
               checked={s.demo}
@@ -145,7 +143,7 @@ export function SettingsScreen() {
           </Panel>
 
           <Panel
-            eyebrow="This session"
+           
             title="AI usage"
             actions={
               <Button size="sm" variant="ghost" onClick={refresh}>
@@ -190,7 +188,7 @@ export function SettingsScreen() {
             )}
           </Panel>
 
-          <Panel eyebrow="Your data" title="Saves and past runs">
+          <Panel title="Saves and past runs">
             <div className="col" style={{ gap: 8 }}>
               {game && (
                 <div className="row wrap">

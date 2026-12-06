@@ -99,7 +99,7 @@ export function StvCountView({ count, parties, autoPlay = true, label }: { count
           <Button size="sm" variant="secondary" aria-label="Previous count" onClick={() => (setPlaying(false), setI((x) => Math.max(0, x - 1)))} disabled={i === 0}>
             <Icon name="back" size={14} />
           </Button>
-          <Button size="sm" variant={playing ? 'secondary' : 'primary'} onClick={() => (i >= last ? (setI(0), setPlaying(!reduced)) : setPlaying((p) => !p))}>
+          <Button size="sm" variant="secondary" onClick={() => (i >= last ? (setI(0), setPlaying(!reduced)) : setPlaying((p) => !p))}>
             {playing ? 'Pause' : i >= last ? 'Replay' : 'Play'}
           </Button>
           <Button size="sm" variant="secondary" aria-label="Next count" onClick={() => (setPlaying(false), setI((x) => Math.min(last, x + 1)))} disabled={done}>

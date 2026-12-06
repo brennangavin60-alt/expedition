@@ -321,7 +321,7 @@ export function PartyRoom({ g, narrow }: SceneProps) {
               )}
               {b && !c.special && (
                 <text x={b.cx} y={b.y + 25} textAnchor="middle" className="pr-fmood num" fill={col}>
-                  {moodWord(c.mood).toUpperCase()} · {c.real}
+                  {moodWord(c.mood)} · {c.real}
                 </text>
               )}
             </g>
