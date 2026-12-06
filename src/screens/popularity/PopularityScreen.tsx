@@ -35,9 +35,6 @@ export function PopularityScreen() {
       <div className="page-head">
         <div>
           <h1>Popularity</h1>
-          <div className="sub">
-            Where {governing ? 'your government' : pp.name} stands with voters, your own party and the press. Polls are estimates with error bars, not results.
-          </div>
         </div>
         <div className="row pop-head-meta">
           <span className="faint">{tickLabel(g)}</span>
@@ -90,7 +87,7 @@ function VotingIntention({ g }: { g: GameState }) {
   const xEnd = electionX(g);
 
   return (
-    <Panel title="Voting intention" eyebrow="National poll, first preference" actions={<span className="faint">Election {g.gov.nextElectionYear}</span>}>
+    <Panel title="Voting intention" actions={<span className="faint">Election {g.gov.nextElectionYear}</span>}>
       {enough ? (
         <LineChart
           series={series}
@@ -180,7 +177,7 @@ function ApprovalPanel({ g }: { g: GameState }) {
   const prev = before ?? g.approval;
   const label = g.gov.inPower ? 'Government approval' : 'Your approval';
   return (
-    <Panel title={label} eyebrow="Share approving">
+    <Panel title={label}>
       <WhyButton k="approval" year={last?.year ?? g.year} causes={last?.causes} from={prev} to={last?.approval ?? g.approval} className="pop-why">
         <div className="spread" style={{ alignItems: 'flex-end' }}>
           <div className="pop-big num">
@@ -214,7 +211,7 @@ const RATING_ROWS: { key: 'trust' | 'competence' | 'likeability' | 'recognition'
 function RatingsPanel({ g }: { g: GameState }) {
   const prev = g.history.length ? (g.history[g.history.length - 1].year === g.year && g.history.length > 1 ? g.history[g.history.length - 2] : g.history[g.history.length - 1]).ratings : g.player.ratings;
   return (
-    <Panel title="Personal ratings" eyebrow="You, not your party">
+    <Panel title="Personal ratings">
       <div className="col" style={{ gap: 14 }}>
         {RATING_ROWS.map((r) => {
           const v = g.player.ratings[r.key];
@@ -248,7 +245,7 @@ function RatingsPanel({ g }: { g: GameState }) {
 function GroupsPanel({ g }: { g: GameState }) {
   const rows = [...GROUP_KEYS].sort((a, b) => g.groups[b] - g.groups[a]);
   return (
-    <Panel title="Approval by group" eyebrow="Change since last year">
+    <Panel title="Approval by group">
       <div className="pop-table">
         {rows.map((k) => {
           const v = g.groups[k];
@@ -283,7 +280,7 @@ function RegionsPanel({ g }: { g: GameState }) {
     .sort((a, b) => b.v - a.v);
   const byPop = [...regions].sort((a, b) => b.pop - a.pop);
   return (
-    <Panel title="Approval by region" eyebrow="Tile size shows population">
+    <Panel title="Approval by region">
       <div className="pop-tiles">
         {byPop.map((r) => {
           const side = Math.round(52 + 130 * Math.sqrt(r.pop));
@@ -327,7 +324,7 @@ function PartyStanding({ g }: { g: GameState }) {
   };
   const mSeries = points('members');
   return (
-    <Panel title={`Standing in ${pp.name}`} eyebrow="Support for you as leader">
+    <Panel title={`Standing in ${pp.name}`}>
       <div className="col" style={{ gap: 14 }}>
         {rows.map((r) => (
           <div key={r.label} className="pop-rating">
@@ -423,7 +420,7 @@ function FeedPanel({ g }: { g: GameState }) {
   return (
     <Panel
       title="Voter feed"
-      eyebrow="What people are saying"
+     
       actions={
         <Button size="sm" variant="secondary" icon="megaphone" loading={loading} onClick={refresh}>
           Refresh feed
@@ -469,7 +466,7 @@ function FocusGroupPanel({ g }: { g: GameState }) {
   };
   return (
     <div className="col pop-stack">
-      <Panel title="Focus group" eyebrow="Six voters, no spin">
+      <Panel title="Focus group">
         <div className="col" style={{ gap: 12 }}>
           {g.personas.length === 0 ? (
             <Empty>No panel assembled yet.</Empty>

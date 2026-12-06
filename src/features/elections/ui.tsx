@@ -26,7 +26,7 @@ registerSlot('popularity.main', { id: 'elections-promises', order: 40, component
 function RecordPanel() {
   const g = useGame();
   return (
-    <Panel eyebrow="Record against rhetoric" title="What you said and what you did">
+    <Panel title="What you said and what you did">
       <Compass g={g} />
     </Panel>
   );

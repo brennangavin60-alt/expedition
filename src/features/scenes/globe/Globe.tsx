@@ -662,7 +662,7 @@ export function GlobeScene({ g, screenId, narrow }: SceneProps) {
               ) : (
                 sel.note && <p className="gl-note">{sel.note}</p>
               )}
-              <Button variant="primary" size="sm" onClick={() => go('diplomacy')}>
+              <Button variant="secondary" size="sm" onClick={() => go('diplomacy')}>
                 Open diplomacy
               </Button>
             </>

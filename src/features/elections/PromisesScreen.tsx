@@ -60,7 +60,6 @@ export function PromisesScreen() {
         <div>
           <span className="eyebrow">Record</span>
           <h1>Promises and record</h1>
-          <p className="sub">What you promised, whether you did it, and whether your decisions match what you say you believe. Opponents and the press read from this page.</p>
         </div>
         {(g.phase === 'career' || g.phase === 'opposition') && g.gov.nextElectionYear - g.year <= 2 && <Button variant="primary" onClick={() => go('campaign')}>Open the campaign</Button>}
       </div>
@@ -83,7 +82,7 @@ export function PromisesScreen() {
             )}
           </Panel>
           {sys.council && list.length > 0 && (
-            <Panel eyebrow="Fiscal council" title={sys.council.verdict === 'adds_up' ? 'The package added up' : sys.council.verdict === 'tight' ? 'The package was tight' : 'The package did not add up'}>
+            <Panel title={sys.council.verdict === 'adds_up' ? 'The package added up' : sys.council.verdict === 'tight' ? 'The package was tight' : 'The package did not add up'}>
               <p className="muted">{sys.council.summary}</p>
               <p className="faint num">Net cost {signedBn(g, sys.council.net_cost_pct)} a year. {sys.council.gap_bn > 0 ? `Gap ${fmtMoney(g, sys.council.gap_bn)}.` : ''}</p>
             </Panel>
@@ -102,7 +101,7 @@ export function PromisesScreen() {
             ))}
         </div>
         <div className="col" style={{ gap: 'var(--gap)' }}>
-          <Panel eyebrow="Record against rhetoric" title="What you said and what you did">
+          <Panel title="What you said and what you did">
             <Compass g={g} />
           </Panel>
         </div>
@@ -118,7 +117,7 @@ export function PromisePanel() {
   const c = pledgeCounts(list);
   if (!list.length) return null;
   return (
-    <Panel eyebrow="Promises" title={`${c.kept} kept, ${c.broken} broken, ${c.active} open`} actions={<Button size="sm" variant="ghost" iconRight="chevron" onClick={() => go('promises')}>Full record</Button>}>
+    <Panel title={`${c.kept} kept, ${c.broken} broken, ${c.active} open`} actions={<Button size="sm" variant="ghost" iconRight="chevron" onClick={() => go('promises')}>Full record</Button>}>
       <ul className="el-pledges">
         {list.slice(0, 5).map((p) => (
           <PledgeRow key={p.id} g={g} p={p} />

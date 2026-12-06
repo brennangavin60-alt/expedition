@@ -69,7 +69,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
   return (
     <div className="grid g-main el-grid">
       <div className="col" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow="Promises" title="Choose your promises" actions={<span className="faint num">{drafts.length} of {MIN_PLEDGES} to {MAX_PLEDGES}</span>}>
+        <Panel title="Choose your promises" actions={<span className="faint num">{drafts.length} of {MIN_PLEDGES} to {MAX_PLEDGES}</span>}>
           <Tabs<Group>
             size="sm"
             value={group}
@@ -103,7 +103,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
           )}
         </Panel>
 
-        <Panel id="el-costing" eyebrow="Costing" title="Costed by the fiscal council" actions={report && st.report ? <Tag tone={st.report.offline ? 'neutral' : 'accent'}>{st.report.offline ? 'Budget model only' : 'Council estimate'}</Tag> : undefined}>
+        <Panel id="el-costing" title="Costed by the fiscal council" actions={report && st.report ? <Tag tone={st.report.offline ? 'neutral' : 'accent'}>{st.report.offline ? 'Budget model only' : 'Council estimate'}</Tag> : undefined}>
           {drafts.length === 0 ? (
             <p className="muted">Add at least {MIN_PLEDGES} promises and the council will cost them against current revenue.</p>
           ) : (
@@ -160,7 +160,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
       </div>
 
       <div className="col" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow="Your manifesto" title={`${drafts.length} promise${drafts.length === 1 ? '' : 's'}`}>
+        <Panel title={`${drafts.length} promise${drafts.length === 1 ? '' : 's'}`}>
           {drafts.length === 0 ? (
             <p className="muted">Nothing yet. Voters hold you to what you write here, and the tracker checks every line against the budget each year.</p>
           ) : (
@@ -179,7 +179,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
             <Button variant="secondary" onClick={cost} loading={busy} disabled={drafts.length < 1 || busy}>
               Ask the fiscal council to cost it
             </Button>
-            <Button variant="primary" onClick={publish} disabled={drafts.length < MIN_PLEDGES || busy || st.published}>
+            <Button variant="secondary" onClick={publish} disabled={drafts.length < MIN_PLEDGES || busy || st.published}>
               {st.published ? 'Published' : 'Publish the manifesto'}
             </Button>
             {drafts.length < MIN_PLEDGES && drafts.length > 0 && <span className="faint">Add {MIN_PLEDGES - drafts.length} more to publish.</span>}
@@ -187,7 +187,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
           </div>
         </Panel>
         {old.length > 0 && !st.published && (
-          <Panel eyebrow="Your last manifesto" title={`${old.length} promises`}>
+          <Panel title={`${old.length} promises`}>
             <p className="muted">
               <span className="num">{oldKept}</span> kept, <span className="num">{oldBroken}</span> broken, <span className="num">{old.length - oldKept - oldBroken}</span> still open. Publishing a new manifesto files this record and starts a new one.
             </p>

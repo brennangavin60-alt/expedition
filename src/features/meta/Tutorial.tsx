@@ -116,7 +116,7 @@ export function Tutorial() {
           </Button>
           <span className="grow" />
           {step.action ? (
-            <Button variant="primary" size="sm" onClick={step.action.run}>
+            <Button variant="secondary" size="sm" onClick={step.action.run}>
               {step.action.label}
             </Button>
           ) : (

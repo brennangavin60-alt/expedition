@@ -13,6 +13,7 @@ import { Flag, PartyChip, PartyLogo } from '../../ui/emblems';
 import { Button, Panel, Tag, toast } from '../../ui/kit';
 import { CountryStep, systemLine } from './CountryStep';
 import { defaultSettings } from './CustomCountry';
+import { BrandMark } from '../../features/meta/TitleScreen';
 import { PathStep, newPartyValid } from './PathStep';
 import { PoliticianStep } from './PoliticianStep';
 import { StepFoot, freeColours, rankParties, type CustomDraft, type Draft, type Step } from './parts';
@@ -39,19 +40,6 @@ const initialDraft = (): Draft => ({
   newParty: { name: '', short: '', color: '#d9545f', logo: { shape: 'bars', fg: '#ffffff', bg: '#d9545f', initials: '' }, manifesto: '' },
 });
 
-function Brand({ size = 'sm' }: { size?: 'sm' | 'lg' }) {
-  const h = size === 'lg' ? [18, 30, 42] : [6, 10, 14];
-  return (
-    <span className={`sx-brand sx-brand-${size}`}>
-      <span className="sx-mark" aria-hidden>
-        {h.map((x) => (
-          <i key={x} style={{ height: x }} />
-        ))}
-      </span>
-      <span className="sx-word">Mandate</span>
-    </span>
-  );
-}
 
 function Stepper({ steps, current }: { steps: { id: Step; label: string }[]; current: Step }) {
   const idx = steps.findIndex((s) => s.id === current);
@@ -59,9 +47,8 @@ function Stepper({ steps, current }: { steps: { id: Step; label: string }[]; cur
     <ol className="sx-steps" aria-label="Progress">
       {steps.map((s, i) => (
         <li key={s.id} className={i < idx ? 'is-done' : i === idx ? 'is-current' : ''} aria-current={i === idx ? 'step' : undefined}>
-          <span className="sx-step-bar" />
           <span className="sx-step-label">
-            <span className="num">{String(i + 1).padStart(2, '0')}</span> {s.label}
+            {s.label}
           </span>
         </li>
       ))}
@@ -73,14 +60,12 @@ function ModeStep({ mode, onPick, onNext }: { mode: StartMode | null; onPick: (m
   return (
     <div className="sx-stage">
       <section className="sx-hero">
-        <Brand size="lg" />
         <h1 className="sx-pitch">Start as a nobody. Take the country.</h1>
         <p className="muted sx-sub">A political career and run-the-country simulator. Win elections, manage your party, then govern, with every decision weighed against real historical precedent.</p>
       </section>
       <div className="sx-modes" role="radiogroup" aria-label="How do you want to start?">
-        {MODES.map((m, i) => (
+        {MODES.map((m) => (
           <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} className={`sx-card sx-mode ${mode === m.id ? 'is-on' : ''}`} onClick={() => onPick(m.id)}>
-            <span className="num faint sx-mode-n">{String(i + 1).padStart(2, '0')}</span>
             <strong>{m.title}</strong>
             <span className="sx-mode-blurb">{m.blurb}</span>
             <span className="muted sx-csum">{m.detail}</span>
@@ -175,7 +160,7 @@ export function SetupFlow({ onBackToTitle }: { onBackToTitle?: () => void } = {}
   return (
     <div className="sx">
       <header className="sx-top">
-        {step === 'mode' ? onBackToTitle ? <Button variant="ghost" size="sm" icon="back" onClick={onBackToTitle}>Title screen</Button> : <span /> : <Brand />}
+        {step === 'mode' ? onBackToTitle ? <Button variant="ghost" size="sm" icon="back" onClick={onBackToTitle}>Title screen</Button> : <span /> : <BrandMark />}
         {step !== 'mode' && <Stepper steps={steps} current={step} />}
         <Button variant="ghost" size="sm" icon={theme === 'dark' ? 'sun' : 'moon'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme" />
       </header>

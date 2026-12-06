@@ -70,7 +70,7 @@ export function PartyScreen() {
         <div className="col" style={{ gap: 'var(--gap)', minWidth: 0 }}>
           <StandingPanel g={g} />
           <FactionsPanel g={g} />
-          <Panel eyebrow="Ambitious and watching" title="Rivals and allies">
+          <Panel title="Rivals and allies">
             <div className="col" style={{ gap: 0 }}>
               {rivalList.length === 0 && !ally && <Empty>No one in the party is watching you yet.</Empty>}
               {rivalList.map((c) => (
@@ -142,7 +142,7 @@ function StandingPanel({ g }: { g: GameState }) {
   };
   const mSeries = points('members');
   return (
-    <Panel eyebrow="Support for you" title="Your standing in the party">
+    <Panel title="Your standing in the party">
       <div className="col" style={{ gap: 14 }}>
         {rows.map((r) => (
           <div key={r.label} className="cr-stand">
@@ -194,13 +194,13 @@ function FactionsPanel({ g }: { g: GameState }) {
   const c = g.career;
   if (c.path === 'found') {
     return (
-      <Panel eyebrow="Blocs" title="Factions">
+      <Panel title="Factions">
         <Empty>A new party has no factions yet. They will form around you and your first rivals.</Empty>
       </Panel>
     );
   }
   return (
-    <Panel eyebrow="Blocs" title="Factions">
+    <Panel title="Factions">
       <div className="col" style={{ gap: 14 }}>
         {g.factions.map((f) => {
           const lead = g.characters.find((x) => x.id === f.leaderId);
@@ -283,7 +283,7 @@ function CharacterRow({ g, c, purpose, showAmbition }: { g: GameState; c: Charac
 
 function LeaderCard({ g, c }: { g: GameState; c: Character }) {
   return (
-    <Panel eyebrow="The leader" title={c.name}>
+    <Panel title={c.name}>
       <div className="col" style={{ gap: 12 }}>
         <span className="faint cr-small">{c.title}</span>
         <p className="muted" style={{ margin: 0 }}>
@@ -322,7 +322,7 @@ function LeadershipPanel({ g, isLeader, onChallenge, onDefend }: { g: GameState;
 
   if (isLeader) {
     return (
-      <Panel eyebrow="Leadership" title="Holding the leadership">
+      <Panel title="Holding the leadership">
         <div className="col" style={{ gap: 12 }}>
           {g.gov.challengeDue ? (
             <div className="cr-callout is-neg">
@@ -361,7 +361,7 @@ function LeadershipPanel({ g, isLeader, onChallenge, onDefend }: { g: GameState;
     { ok: g.career.memberSupport >= CHALLENGE_MIN, text: `${CHALLENGE_MIN}% of members (now ${Math.round(g.career.memberSupport)}%)` },
   ];
   return (
-    <Panel eyebrow="Leadership" title="Challenge for the leadership">
+    <Panel title="Challenge for the leadership">
       <div className="col" style={{ gap: 12 }}>
         <ul className="cr-checks">
           {checks.map((c) => (

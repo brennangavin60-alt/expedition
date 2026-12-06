@@ -20,15 +20,60 @@ Political career + run-the-country simulator. Vite + React 19 + TypeScript + zus
 - Styles: `src/styles/base.css` (tokens, `.num`, `.eyebrow`, `.muted`, `.faint`, `.row`, `.col`, `.spread`), `src/styles/ui.css`
   (`.field`, `.input`, `.textarea`, `.select`, `.choice`, `.divider`, panels, tags), `src/styles/layout.css` (`.page`, `.page-head`, `.grid .g-2 .g-3 .g-4 .g-main`).
 
-## Art direction (replaces the old design rules, December 2026)
-The old rules (no gradients, no glow, animations of 300ms or less, nothing flashy, no AI imagery) are cancelled. Mandate should feel like a living command centre for a country, not a website full of option buttons.
-- References: election-night broadcast graphics (touchscreen maps, swingometers, seats filling in live), the Bloomberg Terminal (dense live data that looks alive), and grand strategy games (Civilization VI, Democracy 4).
-- Mood: a political command centre at night. Deep near-black navy base, the country lit up in data, amber (`--accent`) as the main accent, party colours everywhere. The light theme via `[data-theme]` must keep working.
-- Glow, light bloom on the map, subtle grain, depth, layered panels, blur behind overlays and strong motion are allowed. Use them on purpose, not everywhere.
-- The map is the game: the shell (`src/shell/`) keeps a full interactive map of the player's country (`src/features/map/`) at the centre on every phase, with pages docked beside it. Tabs where a map doesn't fit use an illustrated scene (`src/features/scenes/`) instead. Scenes are drawn in code from live game data, never static images; every seat and person is interactive. One shared style: front-on or slightly isometric, night lighting, party colours as the main colour.
-- Typography: IBM Plex Mono (`.num`, `--font-num`) for numbers and HUD labels. Big Shoulders Display (`--font-big`) for big moments: turn transitions, election results, headlines. `--font-display` and the serif stay for newspaper front pages.
-- Every number that changes animates (tick, flash, slide).
-- AI imagery is allowed for fictional characters and newspaper photos only, through `src/features/art/Portrait.tsx`, with one treatment (navy-to-colour duotone, halftone, thin colour border), generated once and cached. Never generate images of real people, and never send a character's name to the image model. Demo mode and failures fall back to a monogram.
-- Sound is on by default with a mute toggle in the HUD (`src/features/meta/sfx.ts`).
-- `prefers-reduced-motion` gets a calmer version: no camera flights, idle animation or long transitions.
-- Still applies: CSS variables for colour, no emoji, conversations use a transcript layout (never chat bubbles), plain British/Irish copy with the country's local titles from `g.country.titles`, responsive down to about 380px (scenes may simplify to a list on narrow screens), component CSS in its own prefixed file.
+## Design rules (simplification pass, December 2026)
+These replace the "command centre" art direction. The aim is a calm, readable game with no generic "AI-generated" styling. Check every new or changed screen against them.
+
+### Navigation
+- Five places in the sidebar, nothing else: **Country** (the map), **This year** (briefing → decide → sign → results; the season in the career phase; the opposition turn in opposition), **Politics** (polls, parliament, party, promises, cabinet, media), **World** (diplomacy on the globe), **History** (timeline, league table, past results). The mapping lives in `src/shell/sections.ts`.
+- Every other screen is a sub-tab inside one of the five, or opens in context (Budget from the Decide step, Referendum and Society from This year, conversations from where they start). Add new screens to `sections.ts`, never as new sidebar items.
+- No numbering in tabs, menus, steps or buttons ("01 New career" is wrong).
+- Badges only for things that need action this turn (events waiting for a response, offered donations, an open referendum, open diplomatic issues). Never for counts of past things.
+
+### One clear action per screen
+- Exactly one primary button per screen, and it is the only amber button there. Everything else is secondary or ghost.
+- The year is one path: Briefing → Decide → Sign → Results, with one step indicator shown once.
+- Events that need a response sit inside the Decide step. The decision text box is the centre of Decide: large, at the top, with the policy chips under it.
+- Target: a full year in five clicks or fewer, plus typing.
+
+### Show each number once
+- Top bar: year, approval and the three or four indicators that matter most. Nothing else.
+- The briefing shows only what changed this year and why, not stat cards repeating the top bar.
+- Full indicator detail lives in one place, Country → Economy, with sparklines and the "Why?" breakdown.
+
+### Typography
+- One sans-serif (`--font-ui`, Public Sans) for all UI text, in sentence case. No uppercase headings, no letter-spaced labels, no `text-transform: uppercase` outside the exceptions below.
+- Monospace (`.num`, `--font-num`) only for numbers.
+- The condensed display face (`--font-big`, `.display`) only for big moments: the year on the turn transition, the election result, newspaper headlines (and the front pages' own mastheads).
+- Hierarchy: one page title (`h1`, 28px), section headings (`h2`, `h3`), body text at 16px with a 1.55 line height.
+
+### Colour
+- Neutral dark base; the light theme must keep working. Amber (`--accent`) is reserved for the single primary action and the player's own highlights (their seat, their row, the active tab underline). Party colours only where they stand for parties.
+- Green and red only for good and bad changes.
+- The map uses proper data scales with a legend: sequential for levels (unemployment, house prices), diverging for change since last year, party colours for voting intention. Neutral grey land, thin region borders, readable labels.
+
+### The map
+- About two-thirds of the screen on Country, with one panel on the right.
+- Flat or slightly tilted. Raise regions only when a single metric benefits from height, and keep it subtle.
+- One lens dropdown, with four quick options: Approval, Voting intention, Jobs, Housing.
+- City labels in sentence case, at a readable size, and fewer of them.
+
+### Decoration
+- No fake HUD or control-room text, "LIVE" dots, seed numbers, coordinates, or accent bars above cards.
+- No glow, grain or scanlines, except on the turn transition and election night.
+- The news ticker appears only when there is new news, and never repeats an item.
+- Sound is off by default.
+
+### Layout and spacing
+- Fewer borders. Separate sections with space and at most one divider line; never a box inside a box.
+- One radius (`--r`, 8px), one border colour (`--line`), spacing from the scale 4/8/16/24/32 (`--s1` to `--s5`).
+- Buttons in sentence case with plain labels ("Decide", "Sign into law", "Next year").
+
+### Writing
+- Plain, short labels: "Needs a decision" and "Party support", not "On your desk" or "Standing in the party and the house".
+- Helper text only where a player would genuinely be confused.
+- Plain British/Irish copy with the country's local titles from `g.country.titles`.
+
+### Still applies
+- Scenes (`src/features/scenes/`) for tabs where a map does not fit: drawn in code from live game data, with every seat and person interactive. They follow the rules above: sentence-case labels, amber only for the player, glow only on result moments.
+- AI imagery only for fictional characters and newspaper photos through `src/features/art/Portrait.tsx`. Never real people, and never a character's name sent to the image model.
+- Every AI call has an offline fallback. No emoji. Conversations use a transcript layout. Responsive down to about 380px. `prefers-reduced-motion` and the Fast setting get no camera flights or long transitions. Component CSS in its own prefixed file.

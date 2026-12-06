@@ -71,7 +71,7 @@ export function DeliveryTracker() {
   const done = st.programmes.filter((p) => p.status === 'delivered').slice(-3);
   const rows = [...live, ...done].sort((a, b) => b.year - a.year || b.risk - a.risk);
   return (
-    <Panel eyebrow="Announced is not delivered" title="Delivery tracker">
+    <Panel title="Delivery tracker">
       {rows.length === 0 ? (
         <Empty>Nothing to track yet. Every spending or reform decision you sign is tracked here, with its chance of slipping or failing.</Empty>
       ) : (
@@ -99,7 +99,7 @@ export function DeliveryPreview() {
   const deliveredBefore = st.programmes.filter((p) => p.status === 'delivered').length;
   const scored = rows.map((x) => ({ ...x, r: riskOf(g, { kind: x.c.kind, costPct: x.c.costPct, launched: rows.length, effectsAbs: 0, precedents: [], failedBefore, deliveredBefore }) }));
   return (
-    <Panel eyebrow="Before you sign" title="Delivery risk">
+    <Panel title="Delivery risk">
       <ul className="pp-prog">
         {scored.map(({ d, c, r }) => (
           <li key={d.summary}>

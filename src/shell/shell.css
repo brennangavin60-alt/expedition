@@ -234,83 +234,6 @@
 .cc-mapui { position: absolute; top: var(--hud); bottom: var(--wire); left: var(--rail); right: var(--dock-w); z-index: 20; pointer-events: none; transition: right 420ms var(--ease); }
 .cc-mapui > * { pointer-events: auto; }
 .cc-mapui { container-type: inline-size; }
-@container (max-width: 620px) {
-  .cc-mapui .mp-lenses { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; mask-image: linear-gradient(90deg, #000 85%, transparent); }
-  .cc-mapui .mp-lens { flex: none; }
-}
-.mp-lenses { position: absolute; top: 12px; left: 14px; right: 112px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
-.mp-lens {
-  pointer-events: auto;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 11px;
-  border-radius: 4px;
-  background: rgba(6, 11, 22, 0.78);
-  border: 1px solid rgba(90, 120, 180, 0.24);
-  color: var(--text-2);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  transition: color 140ms, border-color 140ms, box-shadow 200ms, background 140ms;
-}
-.mp-lens-k { font-size: 9.5px; color: var(--text-3); }
-.mp-lens:hover { color: var(--text); border-color: rgba(245, 183, 0, 0.45); }
-.mp-lens.is-on { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); box-shadow: 0 0 20px rgba(245, 183, 0, 0.45); }
-.mp-lens.is-on .mp-lens-k { color: rgba(21, 18, 10, 0.6); }
-[data-theme='light'] .mp-lens { background: rgba(255, 255, 255, 0.85); }
-
-.cc-mapfoot { position: absolute; left: 14px; bottom: 12px; display: flex; align-items: flex-end; gap: 8px; }
-.mp-legend {
-  width: 270px;
-  padding: 10px 12px 11px;
-  border-radius: 6px;
-  background: rgba(6, 11, 22, 0.8);
-  border: 1px solid rgba(90, 120, 180, 0.2);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-[data-theme='light'] .mp-legend, [data-theme='light'] .mp-card { background: rgba(255, 255, 255, 0.92); }
-.mp-legend-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.mp-legend-head strong { font-family: var(--font-big); font-weight: 800; font-size: 18px; text-transform: uppercase; letter-spacing: 0.02em; }
-.mp-hud-label { font-family: var(--font-num); font-size: 9.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-3); }
-.mp-est { font-family: var(--font-num); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--accent-text); border: 1px solid rgba(245, 183, 0, 0.35); padding: 0 5px; border-radius: 2px; }
-.mp-ramp { height: 6px; border-radius: 3px; margin: 8px 0 4px; box-shadow: 0 0 12px rgba(245, 183, 0, 0.15); }
-.mp-ramp-lbl { font-size: 10px; color: var(--text-3); }
-.mp-note { margin-top: 6px; font-size: 11.5px; line-height: 1.4; color: var(--text-2); }
-.mp-controls { display: flex; flex-direction: column; gap: 4px; }
-.mp-controls button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 6px; border: 1px solid rgba(90, 120, 180, 0.25); background: rgba(6, 11, 22, 0.8); color: var(--text-2); cursor: pointer; }
-.mp-controls button:hover { color: var(--accent-text); border-color: rgba(245, 183, 0, 0.5); }
-
-.mp-card {
-  position: absolute;
-  z-index: 3;
-  width: 260px;
-  padding: 11px 13px 12px;
-  border-radius: 6px;
-  background: rgba(6, 11, 22, 0.88);
-  border: 1px solid rgba(245, 183, 0, 0.35);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), 0 0 24px rgba(245, 183, 0, 0.1);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  pointer-events: none;
-  animation: mp-pop 160ms var(--ease);
-}
-.mp-card.is-pinned { left: 14px; bottom: 150px; pointer-events: auto; }
-@keyframes mp-pop { from { opacity: 0; transform: translateY(4px) scale(0.98); } }
-.mp-card-name { font-family: var(--font-big); font-weight: 800; font-size: 22px; line-height: 1; text-transform: uppercase; margin: 3px 0 6px; }
-.mp-card-big { font-size: 26px; font-weight: 500; text-shadow: 0 0 16px currentColor; margin-bottom: 6px; }
-.mp-card-grid { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: 11.5px; }
-.mp-card-grid span { color: var(--text-3); }
-.mp-card-grid strong { font-weight: 500; text-align: right; }
-.mp-card-row { margin-top: 6px; font-size: 12px; }
-.mp-card-detail { font-size: 12.5px; line-height: 1.45; color: var(--text-2); }
-.mp-card-x { position: absolute; top: 6px; right: 8px; background: none; border: 0; color: var(--text-3); font-size: 18px; cursor: pointer; }
 
 .cc-coords {
   position: absolute;
@@ -427,10 +350,7 @@
 .is-mobile .hd-stat { min-width: 62px; padding: 3px 8px; }
 .is-mobile .hd-val { font-size: 15px; }
 .is-mobile .cc-mapui { left: 0; right: 0; top: 52px; bottom: 0; }
-.is-mobile .mp-lenses { top: auto; bottom: 8px; left: 8px; right: 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
-.is-mobile .mp-lens { flex: none; height: 28px; font-size: 11px; }
 .is-mobile .cc-mapfoot, .is-mobile .cc-coords, .is-mobile .cc-wire { display: none; }
-.is-mobile .mp-card { left: 8px !important; right: auto; top: 8px !important; width: min(260px, calc(100vw - 16px)); }
 .is-mobile .cc-rail {
   position: sticky;
   top: 96px;
