@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useStore } from './game/store';
 import type { GameState } from './game/state';
-import { playerParty, tickLabel } from './game/selectors';
+import { playerParty } from './game/selectors';
 import { Icon, type IconName } from './ui/Icon';
 import { Button, Modal, Toasts } from './ui/kit';
-import { Flag } from './ui/emblems';
+import { CommandShell, Backdrop } from './shell/Shell';
+import { COUNTRIES } from './data/countries';
 import { SetupFlow } from './screens/setup/SetupFlow';
 import { CareerScreen } from './screens/career/CareerScreen';
 import { PartyScreen } from './screens/career/PartyScreen';
@@ -108,31 +109,32 @@ export function App() {
   const screenId = game.ended && !game.screen ? 'legacy' : game.screen;
   const ext = getScreen(screenId);
   const Screen = SCREENS[screenId] ?? ext?.component ?? SCREENS[game.phase === 'government' ? 'briefing' : game.phase === 'opposition' ? 'opposition' : 'career'];
-  if (FULLSCREEN.has(screenId) || ext?.fullscreen) {
-    return (
-      <>
-        <SkipLink />
-        <main id="main">
-          <Screen />
-        </main>
-        <Toasts />
-        <ShortcutsHost />
-      </>
-    );
-  }
+  // every screen, election night and the legacy included, sits over the live map
+  const full = FULLSCREEN.has(screenId) || !!ext?.fullscreen;
   return (
-    <div className="shell">
+    <>
       <SkipLink />
-      <TopBar g={game} />
-      <Sidebar g={game} />
-      <MobileNav g={game} />
-      <main className="main" id="main" key={screenId} tabIndex={-1}>
-        <Screen />
-      </main>
+      <CommandShell g={game} nav={navFor(game)} screenId={screenId} menu={<MenuButton />}>
+        <div className={full ? 'cc-full' : undefined}>
+          <Screen />
+        </div>
+      </CommandShell>
       <Toasts />
       <ShortcutsHost />
-      <Tutorial />
-    </div>
+      {!full && <Tutorial />}
+    </>
+  );
+}
+
+function MenuButton() {
+  const [menu, setMenu] = useState(false);
+  return (
+    <>
+      <button type="button" className="hd-btn" onClick={() => setMenu(true)} aria-label="Menu" title="Menu">
+        <Icon name="menu" size={16} />
+      </button>
+      <GameMenu open={menu} onClose={() => setMenu(false)} />
+    </>
   );
 }
 
@@ -152,6 +154,7 @@ function NoGame({ view }: { view: string }) {
     return (
       <>
         <SkipLink />
+        <Backdrop countries={COUNTRIES} />
         <TitleScreen />
         <Toasts />
         <ShortcutsHost />
@@ -184,62 +187,16 @@ function NoGame({ view }: { view: string }) {
   );
 }
 
-function TopBar({ g }: { g: GameState }) {
-  const { theme, setTheme } = useStore();
-  const party = playerParty(g);
-  const [menu, setMenu] = useState(false);
-  return (
-    <header className="topbar">
-      <div className="brand">
-        <span className="brand-mark" aria-hidden>
-          <i style={{ height: 6 }} />
-          <i style={{ height: 10 }} />
-          <i style={{ height: 14 }} />
-        </span>
-        <span>Mandate</span>
-      </div>
-      <div className="topbar-ctx">
-        <Flag spec={g.country.flag} width={26} />
-        <span className="hide-sm faint">{g.country.name}</span>
-        <span className="faint hide-sm">/</span>
-        <span className="num">{tickLabel(g)}</span>
-        <span className="faint">/</span>
-        <span className="office">{g.office}</span>
-      </div>
-      <div className="topbar-right">
-        {(g.phase === 'career' || g.phase === 'opposition') && (
-          <div className="topbar-stat">
-            <span className="eyebrow">Actions</span>
-            <span className="ap-pips">
-              {Array.from({ length: g.career.maxAp }, (_, i) => (
-                <i key={i} className={i < g.career.ap ? 'on' : ''} />
-              ))}
-            </span>
-          </div>
-        )}
-        <div className="topbar-stat hide-sm">
-          <span className="eyebrow">{g.phase === 'government' ? 'Approval' : 'Favourability'}</span>
-          <span className="num">{g.approval.toFixed(0)}%</span>
-        </div>
-        <div className="topbar-stat hide-sm">
-          <span className="eyebrow">{party.short} poll</span>
-          <span className="num">{(g.polls[g.polls.length - 1]?.shares[party.id] ?? 0).toFixed(1)}%</span>
-        </div>
-        <Button variant="ghost" size="sm" icon={theme === 'dark' ? 'sun' : 'moon'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme" />
-        <Button variant="ghost" size="sm" icon="menu" onClick={() => setMenu(true)} aria-label="Menu" />
-      </div>
-      <GameMenu open={menu} onClose={() => setMenu(false)} />
-    </header>
-  );
-}
-
 function GameMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { reset, go, game } = useStore();
+  const { reset, go, game, theme, setTheme } = useStore();
   const [confirm, setConfirm] = useState(false);
   return (
     <Modal open={open} onClose={onClose} title="Game" width={420}>
       <div className="col" style={{ gap: 10 }}>
         <p className="muted">Your game saves automatically in this browser after every action.</p>
+        <Button icon={theme === 'dark' ? 'sun' : 'moon'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+          {theme === 'dark' ? 'Daylight theme' : 'Night theme'}
+        </Button>
         <Button
           icon="trophy"
           onClick={() => {
@@ -274,54 +231,3 @@ function GameMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-function Sidebar({ g }: { g: GameState }) {
-  const go = useStore((s) => s.go);
-  const party = playerParty(g);
-  const items = navFor(g);
-  return (
-    <nav className="sidebar" aria-label="Main">
-      <div className="party-strip">
-        <span className="bar" />
-        <div className="col" style={{ gap: 0, minWidth: 0 }}>
-          <strong style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.player.name}</strong>
-          <span className="faint" style={{ fontSize: 12, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {party.name}
-          </span>
-        </div>
-      </div>
-      {items.map((it) => (
-        <button key={it.id} data-tour={`nav-${it.id}`} aria-current={g.screen === it.id ? "page" : undefined} className={`nav-item ${g.screen === it.id ? "is-active" : ""}`} onClick={() => go(it.id)}>
-          <Icon name={it.icon} />
-          {it.label}
-          {it.badge && <span className="badge">{it.badge}</span>}
-        </button>
-      ))}
-      <div className="nav-foot">
-        <div className="faint" style={{ fontSize: 11, padding: '0 10px' }}>
-          {g.country.titles.legislature} · {g.country.seats} seats
-        </div>
-      </div>
-    </nav>
-  );
-}
-
-function MobileNav({ g }: { g: GameState }) {
-  const go = useStore((s) => s.go);
-  const ref = useRef<HTMLElement>(null);
-  // keep the current screen's tab in view when navigation happens elsewhere (buttons, tutorial)
-  useEffect(() => {
-    const nav = ref.current;
-    const active = nav?.querySelector<HTMLElement>('.is-active');
-    if (nav && active) nav.scrollTo({ left: active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2, behavior: 'auto' });
-  }, [g.screen]);
-  return (
-    <nav ref={ref} className="mobile-nav" aria-label="Main">
-      {navFor(g).map((it) => (
-        <button key={it.id} data-tour={`nav-${it.id}`} aria-current={g.screen === it.id ? "page" : undefined} className={`nav-item ${g.screen === it.id ? "is-active" : ""}`} onClick={() => go(it.id)}>
-          <Icon name={it.icon} size={16} />
-          {it.label}
-        </button>
-      ))}
-    </nav>
-  );
-}
