@@ -127,6 +127,22 @@ export const convScoreSchema = z.object({
   worst_moment: str(),
   favour_delta: num(0),
   deal: z.string().nullable().catch(null),
+  /** press conferences: how each reporter's outlet took it, keyed by participant id */
+  outlets: list(z.object({ id: z.string(), delta: num(0) })),
+});
+
+export const speechSchema = z.object({
+  clarity: num(50),
+  credibility: num(50),
+  overall: num(50),
+  verdict: str(),
+  best_line: str(),
+  weakest_line: str(),
+  groups: list(z.object({ group: z.enum(GROUPS), delta: num(0), why: str() })),
+  press: list(z.object({ outlet_id: z.string(), quote: z.string(), tone: z.enum(['warm', 'neutral', 'hostile']).catch('neutral') })),
+  opposition: str(),
+  social: list(z.object({ name: z.string(), handle: z.string(), text: z.string(), stance: z.enum(['for', 'against', 'mixed']).catch('mixed') })),
+  citizen: z.object({ id: str(), text: z.string() }).nullable().catch(null),
 });
 
 export const worldSchema = z.object({
