@@ -3,7 +3,8 @@
 // Run: npx tsx scripts/core-career-sim.ts [seedCount]
 import { COUNTRIES } from '../src/data/countries';
 import '../src/features';
-import { ACTIONS, blockedReason, concludeLocalElection, endSeason, pendingCareerEvent, resolveCareerEvent, runAction, type ActionId } from '../src/game/career';
+import { ACTIONS, acknowledgeByElection, blockedReason, concludeLocalElection, endSeason, pendingCareerEvent, resolveCareerEvent, runAction, type ActionId } from '../src/game/career';
+import { core } from '../src/game/coreState';
 import { concludeGeneralElection, startElectionNight } from '../src/game/flow';
 import { getGame, useStore } from '../src/game/store';
 import { newGame } from '../src/game/world';
@@ -49,6 +50,11 @@ async function play(path: 'join' | 'found', seed: number, bg: 'teacher' | 'busin
     seasons++;
     g = getGame();
     if (pendingCareerEvent(g)) resolveCareerEvent(1);
+    const by = core(g).byElection;
+    if (by) {
+      log.push(`s${seasons} by-election ${by.selected ? (by.won ? 'won' : 'lost') : 'not selected'}`);
+      acknowledgeByElection();
+    }
     if (g.pendingElection?.kind === 'local') {
       concludeLocalElection();
       log.push(`s${seasons} local ${getGame().career.councilSeat ? 'won' : 'lost'}`);

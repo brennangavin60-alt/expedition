@@ -172,16 +172,20 @@ function SeatProjection({ g }: { g: GameState }) {
 
 function ApprovalPanel({ g }: { g: GameState }) {
   const series = approvalSeries(g);
-  const prev = g.history.length ? (g.history[g.history.length - 1].year === g.year && g.history.length > 1 ? g.history[g.history.length - 2] : g.history[g.history.length - 1]).approval : g.approval;
+  const last = g.history[g.history.length - 1];
+  const before = g.history.length > 1 ? g.history[g.history.length - 2].approval : undefined;
+  const prev = before ?? g.approval;
   const label = g.gov.inPower ? 'Government approval' : 'Your approval';
   return (
     <Panel title={label} eyebrow="Share approving">
-      <div className="spread" style={{ alignItems: 'flex-end', marginBottom: 8 }}>
-        <div className="pop-big num">
-          <Ticker value={g.approval} decimals={1} suffix="%" />
+      <WhyButton k="approval" year={last?.year ?? g.year} causes={last?.causes} from={prev} to={last?.approval ?? g.approval} className="pop-why">
+        <div className="spread" style={{ alignItems: 'flex-end' }}>
+          <div className="pop-big num">
+            <Ticker value={g.approval} decimals={1} suffix="%" />
+          </div>
+          <Delta value={g.approval - prev} size={13} />
         </div>
-        <Delta value={g.approval - prev} size={13} />
-      </div>
+      </WhyButton>
       {series.length > 1 ? (
         <LineChart
           series={[{ id: 'approval', label: 'Approval', color: 'var(--party)', points: series }]}
