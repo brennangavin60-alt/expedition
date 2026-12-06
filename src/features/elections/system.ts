@@ -1,4 +1,5 @@
 import type { ElectionResult, Pledge } from '../../../shared/types';
+import type { ElectionResultX } from '../../engine/elections';
 import { api, withFallback } from '../../game/api';
 import { getGame, update } from '../../game/store';
 import { adjustApproval, registerSystem } from '../../game/systems';
@@ -87,7 +88,13 @@ registerSystem({
     });
   },
 
-  onElection(s, _r: ElectionResult) {
+  onElection(s, r: ElectionResult) {
+    // full counts are only kept for the player's own constituency, to keep the save small
+    const x = r as ElectionResultX;
+    if (x.stv) {
+      const mine = r.constituencies.find((c) => c.isPlayer)?.id;
+      x.stv = mine && x.stv[mine] ? { [mine]: x.stv[mine] } : undefined;
+    }
     // an election closes the term: promises still open are settled on what was achieved
     for (const p of s.gov.pledges) {
       if (isSettled(p) || (p.target?.by ?? 0) > s.year) continue;

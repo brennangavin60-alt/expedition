@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DecisionReview, FrontPage } from '../../../shared/types';
 import { GROUP_LABELS, INDICATOR_KEYS, INDICATOR_META } from '../../../shared/types';
 import { beginNextYear } from '../../game/gov';
 import { fmtMoney, oppositionLeader, partyById } from '../../game/selectors';
 import { go, useGame } from '../../game/store';
-import { Button, Delta, Empty, Panel, Spinner, Tabs, Tag, Ticker } from '../../ui/kit';
+import { Button, Delta, Empty, Panel, Skeleton, Tabs, Tag, Ticker } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { GroupApproval, fmtInd } from './govParts';
 import { Slot } from '../../ui/slots';
@@ -101,7 +101,9 @@ export function ResultsScreen() {
         </div>
       )}
 
-      <FrontPages pages={r.frontPages} fallback={r.headlines} />
+      <Headlines items={r.headlines} fresh={fresh} />
+
+      <FrontPages pages={r.frontPages} fallback={r.headlines} fresh={fresh} />
 
       <Slot name="results.main" g={g} />
 
@@ -144,32 +146,13 @@ export function ResultsScreen() {
           <Panel eyebrow="Change on last year" title="Approval by group">
             <GroupApproval g={g} before={r.groupsBefore} />
           </Panel>
-          <Panel eyebrow="Social media" title="What people are saying">
-            {!g.feed.length ? (
-              <div className="row muted">
-                <Spinner /> Reading the timelines…
-              </div>
-            ) : (
-              <ul className="gv-feed">
-                {g.feed.slice(0, 6).map((p) => (
-                  <li key={p.id}>
-                    <div className="row">
-                      <strong>{p.name}</strong>
-                      <span className="faint">{p.handle}</span>
-                      <span className={`gv-stance ${p.stance === 'for' ? 'yes' : p.stance === 'against' ? 'no' : 'abstain'}`}>{p.stance}</span>
-                    </div>
-                    <p>{p.text}</p>
-                    {p.persona && <div className="faint gv-note">{p.persona}</div>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+          <FeedPanel waiting={fresh && r.frontPages.length === 0} />
         </div>
       </div>
 
       {fresh && (
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <div className="gv-sticky-cta">
+          <span className="muted">{g.year} is on the record. {r.reviews.length ? 'Read the reviews first, or move on.' : ''}</span>
           <Button variant="primary" size="lg" iconRight="chevron" onClick={beginNextYear}>
             Begin {g.year + 1}
           </Button>
@@ -305,16 +288,115 @@ function RangeBar({ lo, hi, mid, good }: { lo: number; hi: number; mid: number; 
   );
 }
 
-function FrontPages({ pages, fallback }: { pages: FrontPage[]; fallback: string[] }) {
+
+/** True while something that should arrive soon has not, so a skeleton shows instead of nothing. Gives up after a while. */
+function useWaiting(active: boolean, ms = 20000) {
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    setExpired(false);
+    if (!active) return;
+    const id = setTimeout(() => setExpired(true), ms);
+    return () => clearTimeout(id);
+  }, [active, ms]);
+  return active && !expired;
+}
+
+/** Headlines from the review, one after another once the numbers have landed. */
+function Headlines({ items, fresh }: { items: string[]; fresh: boolean }) {
+  const list = items.filter(Boolean).slice(0, 3);
+  if (!list.length) return null;
+  const base = fresh ? INDICATOR_KEYS.length * 180 + 700 : 0;
+  return (
+    <section className="gv-heads" aria-label="Headlines">
+      <div className="eyebrow">Headlines</div>
+      {list.map((h, i) => (
+        <p key={h} className={`gv-head ${fresh ? 'gv-reveal' : ''}`} style={fresh ? { animationDelay: `${base + i * 420}ms` } : undefined}>
+          {h}
+        </p>
+      ))}
+    </section>
+  );
+}
+
+function FeedPanel({ waiting }: { waiting: boolean }) {
+  const g = useGame();
+  const loading = useWaiting(waiting);
+  return (
+    <Panel eyebrow="Social media" title="What people are saying">
+      {loading ? (
+        <ul className="gv-feed" aria-label="Loading the social feed">
+          {[0, 1, 2].map((i) => (
+            <li key={i}>
+              <Skeleton w="40%" h={12} />
+              <Skeleton lines={2} h={12} />
+            </li>
+          ))}
+        </ul>
+      ) : !g.feed.length ? (
+        <Empty>Nothing worth quoting yet.</Empty>
+      ) : (
+        <ul className="gv-feed">
+          {g.feed.slice(0, 6).map((p) => (
+            <li key={p.id} className={waiting === false ? 'gv-fade' : ''}>
+              <div className="row">
+                <strong>{p.name}</strong>
+                <span className="faint">{p.handle}</span>
+                <span className={`gv-stance ${p.stance === 'for' ? 'yes' : p.stance === 'against' ? 'no' : 'abstain'}`}>{p.stance}</span>
+              </div>
+              <p>{p.text}</p>
+              {p.persona && <div className="faint gv-note">{p.persona}</div>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+function PaperSkeleton() {
+  return (
+    <section className="col" style={{ gap: 10 }} aria-label="The front pages are being printed">
+      <div className="spread wrap">
+        <div className="eyebrow">Tomorrow's front pages</div>
+        <Skeleton w={220} h={26} />
+      </div>
+      <article className="gv-paper gv-paper-skel" aria-hidden>
+        <div className="gv-paper-mast">
+          <span />
+          <span className="skeleton" style={{ width: 190, height: 30 }} />
+          <span />
+        </div>
+        <div className="skeleton" style={{ width: '82%', height: 34, margin: '18px 0 8px' }} />
+        <div className="skeleton" style={{ width: '56%', height: 34, margin: '0 0 16px' }} />
+        <div className="skeleton" style={{ width: '70%', height: 16, marginBottom: 16 }} />
+        <div className="gv-paper-cols">
+          <div className="col" style={{ gap: 8 }}>
+            {[100, 96, 100, 92, 100, 64].map((w, i) => (
+              <span key={i} className="skeleton" style={{ width: `${w}%`, height: 12 }} />
+            ))}
+          </div>
+          <div className="col" style={{ gap: 12 }}>
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="skeleton" style={{ width: '100%', height: 28 }} />
+            ))}
+          </div>
+        </div>
+      </article>
+    </section>
+  );
+}
+
+function FrontPages({ pages, fallback, fresh }: { pages: FrontPage[]; fallback: string[]; fresh: boolean }) {
   const g = useGame();
   const [i, setI] = useState(0);
+  const waiting = useWaiting(fresh && pages.length === 0);
   if (!pages.length) {
+    if (waiting) return <PaperSkeleton />;
+    if (!fallback[0]) return null;
     return (
       <section className="gv-papers is-loading">
-        <div className="row muted">
-          <Spinner /> The first editions are being printed…
-        </div>
-        {fallback[0] && <div className="gv-paper-head">{fallback[0]}</div>}
+        <div className="eyebrow">Tomorrow's front pages</div>
+        <div className="gv-paper-head">{fallback[0]}</div>
       </section>
     );
   }
@@ -325,7 +407,7 @@ function FrontPages({ pages, fallback }: { pages: FrontPage[]; fallback: string[
         <div className="eyebrow">Tomorrow's front pages</div>
         <Tabs size="sm" value={String(i)} onChange={(v) => setI(Number(v))} tabs={pages.map((x, k) => ({ id: String(k), label: x.paper }))} />
       </div>
-      <article className={`gv-paper slant-${p.slant}`}>
+      <article key={i} className={`gv-paper slant-${p.slant} ${fresh ? 'gv-fade' : ''}`}>
         <header className="gv-paper-mast">
           <span className="gv-paper-meta">{g.country.name} edition</span>
           <span className="gv-paper-name">{p.paper}</span>
