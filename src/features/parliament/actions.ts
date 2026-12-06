@@ -6,6 +6,7 @@ import { getGame, update } from '../../game/store';
 import { toast } from '../../ui/kit';
 import { callFavour, forceThrough, keepDeal, overrulePartner, persuade, reshuffle, restoreWhip, setReaction, factionName, type PortfolioKey } from './engine';
 import { parliament, type DealKind, type RebelAction } from './state';
+import { divideOnPackage } from '../scenes/chamber/division';
 
 export function persuadeRebel(charId: string, action: RebelAction, deal?: DealKind) {
   let outcome: ReturnType<typeof persuade> = { ok: false };
@@ -63,6 +64,7 @@ export const reshuffleTo = (key: PortfolioKey, charId: string | null) => run((s)
 export async function signCurrentPackage(): Promise<boolean> {
   const g = getGame();
   if (g.gov.step !== 'review' || !g.gov.preflight) return false;
+  divideOnPackage(g);
   await signIntoLaw();
   return true;
 }
