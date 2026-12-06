@@ -8,6 +8,7 @@ import { fiscalPicture, pctToBn } from '../../engine/economy';
 import { Button, Empty, Panel, Slider, Tag, WorkingSteps, toast } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { StepTrail, recurringPct } from './govParts';
+import { Slot } from '../../ui/slots';
 
 const EXAMPLES = [
   'Cut the top income tax rate to 35%, put 2bn into social housing and scrap the carbon tax.',
@@ -190,6 +191,7 @@ export function DecisionsScreen() {
                 Next: adviser comments, coalition demands and a vote count in {t.legislatureShort}. Nothing is final until you sign.
               </p>
             </Panel>
+            <Slot name="decisions.side" g={g} />
           </div>
         </div>
       )}
@@ -356,6 +358,7 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
             </div>
           </Panel>
         )}
+        <Slot name="decisions.review" g={g} />
       </div>
 
       <div className="col gv-sticky" style={{ gap: 'var(--gap)' }}>

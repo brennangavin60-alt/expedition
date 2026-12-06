@@ -10,6 +10,7 @@ import { Button, Empty, Modal, Panel, Spinner, Tag } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { ContestModal } from '../career/ContestModal';
 import { ChartPanel, GroupApproval, IndicatorGrid, StepTrail, recurringPct } from './govParts';
+import { Slot } from '../../ui/slots';
 
 export function BriefingScreen() {
   const g = useGame();
@@ -197,9 +198,11 @@ export function BriefingScreen() {
               </table>
             )}
           </Panel>
+          <Slot name="briefing.main" g={g} />
         </div>
 
         <div className="col" style={{ gap: 'var(--gap)' }}>
+          <Slot name="briefing.side" g={g} />
           <Panel eyebrow={`Overall ${g.approval.toFixed(0)}%`} title="Approval by group">
             <GroupApproval g={g} />
           </Panel>

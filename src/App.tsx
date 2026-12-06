@@ -18,6 +18,7 @@ import { ParliamentScreen } from './screens/gov/ParliamentScreen';
 import { ElectionNightScreen } from './screens/election/ElectionNightScreen';
 import { OppositionScreen } from './screens/gov/OppositionScreen';
 import { TimelineScreen } from './screens/gov/TimelineScreen';
+import { Slot, getScreen, navItems } from './ui/slots';
 
 const SCREENS: Record<string, ComponentType> = {
   career: CareerScreen,
@@ -44,7 +45,14 @@ interface NavItem {
   badge?: string;
 }
 
+/** Core items plus anything features registered; registered items slot in by order (core items are 10, 20, 30…). */
 function navFor(g: GameState): NavItem[] {
+  const core = coreNav(g).map((n, i) => ({ ...n, order: (i + 1) * 10 }));
+  const extra = navItems(g).map((n) => ({ id: n.id, label: typeof n.label === 'function' ? n.label(g) : n.label, icon: n.icon, badge: n.badge?.(g), order: n.order }));
+  return [...core, ...extra].sort((a, b) => a.order - b.order);
+}
+
+function coreNav(g: GameState): NavItem[] {
   const common: NavItem[] = [
     { id: 'popularity', label: 'Popularity', icon: 'popularity' },
     { id: 'parliament', label: g.country.titles.legislatureShort.replace(/^the /, '').replace(/^\w/, (c) => c.toUpperCase()), icon: 'parliament' },
@@ -83,8 +91,9 @@ export function App() {
       </>
     );
   }
-  const Screen = SCREENS[game.screen] ?? SCREENS[game.phase === 'government' ? 'briefing' : game.phase === 'opposition' ? 'opposition' : 'career'];
-  if (FULLSCREEN.has(game.screen)) {
+  const ext = getScreen(game.screen);
+  const Screen = SCREENS[game.screen] ?? ext?.component ?? SCREENS[game.phase === 'government' ? 'briefing' : game.phase === 'opposition' ? 'opposition' : 'career'];
+  if (FULLSCREEN.has(game.screen) || ext?.fullscreen) {
     return (
       <>
         <Screen />
@@ -155,7 +164,7 @@ function TopBar({ g }: { g: GameState }) {
 }
 
 function GameMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { reset, go } = useStore();
+  const { reset, go, game } = useStore();
   const [confirm, setConfirm] = useState(false);
   return (
     <Modal open={open} onClose={onClose} title="Game" width={420}>
@@ -170,6 +179,11 @@ function GameMenu({ open, onClose }: { open: boolean; onClose: () => void }) {
         >
           Retire and write my legacy
         </Button>
+        {game && (
+          <div className="col" style={{ gap: 10 }} onClick={onClose}>
+            <Slot name="menu" g={game} />
+          </div>
+        )}
         {!confirm ? (
           <Button variant="danger" icon="x" onClick={() => setConfirm(true)}>
             Abandon this game
