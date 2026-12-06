@@ -215,3 +215,8 @@
   .gv-paper-body { column-count: 1; }
   .gv-paper-side { border-left: 0; padding-left: 0; }
 }
+
+/* results reveal: numbers land one after another */
+@keyframes gv-land { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.gv-reveal { animation: gv-land 380ms var(--ease) both; }
+@media (prefers-reduced-motion: reduce) { .gv-reveal { animation: none; } }

@@ -12,6 +12,7 @@ import { PartyChip, PartyLogo } from '../../ui/emblems';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Button, Delta, Empty, Panel, toast } from '../../ui/kit';
 import { ContestModal } from '../career/ContestModal';
+import { Slot } from '../../ui/slots';
 import './house.css';
 
 const NO_CONFIDENCE_CEILING = 35;
@@ -352,6 +353,7 @@ export function OppositionScreen() {
               </div>
             )}
           </Panel>
+          <Slot name="opposition.main" g={g} />
         </div>
 
         <div className="col" style={{ gap: 'var(--gap)', minWidth: 0 }}>

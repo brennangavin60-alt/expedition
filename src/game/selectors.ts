@@ -1,6 +1,7 @@
 import type { Character, Party, Region } from '../../shared/types';
 import { majority, normaliseShares, rawShares, type PollContext } from '../engine/politics';
 import type { GameState } from './state';
+import { systemContext } from './systems';
 
 export const playerParty = (s: GameState): Party => s.parties.find((p) => p.id === s.playerPartyId) ?? s.parties[0];
 export const partyById = (s: GameState, id: string): Party | undefined => s.parties.find((p) => p.id === id);
@@ -113,6 +114,9 @@ export function aiContext(s: GameState) {
     pledges: s.gov.pledges.filter((p) => p.status === 'open').map((p) => p.text),
     recent_decisions: s.decisions.slice(-6).map((d) => `${d.year}: ${d.summary}`),
     scandals: s.scandals.slice(-3).map((x) => `${x.year}: ${x.title}`),
+    difficulty: s.difficulty,
+    /** facts contributed by game systems (markets, cabinet, storylines…) */
+    ...systemContext(s),
   };
 }
 

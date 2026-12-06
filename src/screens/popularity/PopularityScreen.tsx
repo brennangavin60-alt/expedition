@@ -18,6 +18,7 @@ import type { GameState } from '../../game/state';
 import { update, useGame } from '../../game/store';
 import { Bar, LineChart, SeatBar, Sparkline } from '../../ui/charts';
 import { Button, Delta, Empty, Meter, Panel, Tag, Ticker, toast } from '../../ui/kit';
+import { Slot } from '../../ui/slots';
 import './popularity.css';
 
 const pct = (v: number) => `${v.toFixed(0)}%`;
@@ -67,6 +68,7 @@ export function PopularityScreen() {
         <FeedPanel g={g} />
         <FocusGroupPanel g={g} />
       </div>
+      <Slot name="popularity.main" g={g} />
     </div>
   );
 }

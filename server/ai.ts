@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import OpenAI from 'openai';
 import type { z } from 'zod';
+import { FAIRNESS_RULES, WRITING_RULES } from './style';
 
 export type Tier = 'fast' | 'strong';
 
@@ -13,9 +14,17 @@ const FALLBACK_MODEL = process.env.MANDATE_FALLBACK_MODEL || 'gpt-4.1-mini';
 let client: OpenAI | null = null;
 function getClient(): OpenAI {
   if (!process.env.OPENAI_API_KEY) throw new AiError('The server has no OPENAI_API_KEY configured.', 503);
-  client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 60_000, maxRetries: 1 });
+  // retries are handled below (and once more by the browser), so the SDK must not add its own
+  client ??= new OpenAI({ apiKey: process.env.OPENAI_API_KEY, maxRetries: 0 });
   return client;
 }
+
+/** Per-attempt limits; kept below the browser's own timeouts (22s / 45s). */
+const ATTEMPT_MS: Record<Tier, number> = { fast: 18_000, strong: 40_000 };
+const SLOW_MS = 8_000;
+
+/** Session tallies, exposed on /api/health for the settings page. */
+export const stats = { calls: 0, ok: 0, failed: 0, slow: 0, cacheHits: 0 };
 
 export class AiError extends Error {
   constructor(message: string, public status = 502) {
@@ -69,12 +78,15 @@ function extractJson(text: string): unknown {
 
 async function complete(model: string, tier: Tier, messages: OpenAI.Chat.ChatCompletionMessageParam[]): Promise<string> {
   const isReasoning = /^gpt-5|^o\d/.test(model);
-  const res = await getClient().chat.completions.create({
-    model,
-    messages,
-    response_format: { type: 'json_object' },
-    ...(isReasoning ? { reasoning_effort: (tier === 'strong' ? 'low' : 'none') as 'low' } : { temperature: 0.8 }),
-  });
+  const res = await getClient().chat.completions.create(
+    {
+      model,
+      messages,
+      response_format: { type: 'json_object' },
+      ...(isReasoning ? { reasoning_effort: (tier === 'strong' ? 'low' : 'none') as 'low' } : { temperature: 0.8 }),
+    },
+    { timeout: ATTEMPT_MS[tier] },
+  );
   return res.choices[0]?.message?.content ?? '';
 }
 
@@ -84,24 +96,37 @@ export async function callJson<S extends z.ZodTypeAny>(call: JsonCall<S>): Promi
   const key = call.cache ? crypto.createHash('sha256').update(`${call.task}|${call.tier}|${call.system}|${userText}`).digest('hex') : '';
   if (key) {
     const hit = cacheGet(key);
-    if (hit) return hit as z.infer<S>;
+    if (hit) {
+      stats.cacheHits++;
+      return hit as z.infer<S>;
+    }
   }
+  stats.calls++;
   const messages: OpenAI.Chat.ChatCompletionMessageParam[] = [
-    { role: 'system', content: `${call.system}\n\nRespond with a single JSON object only, no prose outside it. Shape:\n${call.shape}` },
+    { role: 'system', content: `${call.system}\n\n${FAIRNESS_RULES}\n\n${WRITING_RULES}\n\nRespond with a single JSON object only, no prose outside it. Shape:\n${call.shape}` },
     { role: 'user', content: userText },
   ];
   let lastError = '';
   const started = Date.now();
   for (let attempt = 0; attempt < 2; attempt++) {
     let text = '';
+    const t0 = Date.now();
     try {
-      text = await complete(attempt === 0 ? MODELS[call.tier] : MODELS[call.tier], call.tier, messages);
+      text = await complete(MODELS[call.tier], call.tier, messages);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      // model unavailable or rejected params: fall back to a plain model
+      // a quick rejection (unknown model, bad params) gets one try on the plain model;
+      // a timeout does not, or the player would wait twice as long
+      if (Date.now() - t0 > ATTEMPT_MS[call.tier] * 0.5 || Date.now() - started > ATTEMPT_MS[call.tier]) {
+        stats.failed++;
+        console.warn(`[ai] ${call.task} gave up after ${Date.now() - started}ms: ${msg}`);
+        throw new AiError(`AI request failed: ${msg}`, 504);
+      }
       try {
         text = await complete(FALLBACK_MODEL, call.tier, messages);
       } catch {
+        stats.failed++;
+        console.warn(`[ai] ${call.task} failed on both models: ${msg}`);
         throw new AiError(`AI request failed: ${msg}`);
       }
     }
@@ -109,7 +134,12 @@ export async function callJson<S extends z.ZodTypeAny>(call: JsonCall<S>): Promi
       const parsed = call.schema.safeParse(extractJson(text));
       if (parsed.success) {
         if (key) cacheSet(key, parsed.data);
-        console.log(`[ai] ${call.task} ${call.tier} ok ${Date.now() - started}ms${attempt ? ' (retry)' : ''}`);
+        const ms = Date.now() - started;
+        stats.ok++;
+        if (ms > SLOW_MS) {
+          stats.slow++;
+          console.warn(`[ai] SLOW ${call.task} ${call.tier} ${ms}ms${attempt ? ' (after a validation retry)' : ''}`);
+        } else console.log(`[ai] ${call.task} ${call.tier} ok ${ms}ms${attempt ? ' (retry)' : ''}`);
         return parsed.data;
       }
       lastError = parsed.error.issues
@@ -119,8 +149,11 @@ export async function callJson<S extends z.ZodTypeAny>(call: JsonCall<S>): Promi
     } catch (err) {
       lastError = err instanceof Error ? err.message : 'invalid JSON';
     }
+    // only repair the JSON if there is time left inside the browser's budget
+    if (Date.now() - started > ATTEMPT_MS[call.tier] * 0.5) break;
     messages.push({ role: 'assistant', content: text.slice(0, 6000) }, { role: 'user', content: `That JSON failed validation (${lastError}). Return the corrected JSON object only, matching the shape exactly.` });
   }
+  stats.failed++;
   console.warn(`[ai] ${call.task} failed validation: ${lastError}`);
   throw new AiError(`AI returned invalid data: ${lastError}`);
 }
