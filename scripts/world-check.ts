@@ -11,6 +11,7 @@ import { activeReferendum, callReferendum, referendumBlock, setCampaign, pollEst
 import { campaignBonusOf, world } from '../src/features/world/types';
 import { beginNextYear, signIntoLaw } from '../src/game/gov';
 import { getGame, update, useStore } from '../src/game/store';
+import { ensureDefaults } from '../src/game/systems';
 import { newGame } from '../src/game/world';
 
 globalThis.fetch = (async () => {
@@ -145,5 +146,19 @@ check(g.partners.every((p) => Math.abs(p.relationship) <= 100), 'relationships b
 check(g.pressure.every((p) => p.mood >= -100 && p.mood <= 100), 'moods bounded');
 check(!!groupById(g, 'union'), 'union exists');
 check(g.referendums.every((r) => r.phase === 'done' || r.year === g.year), 'referendums resolve at year end');
+// old saves and the career phase: defaults fill in, nothing throws
+{
+  const cc = COUNTRIES.find((x) => x.id === 'ireland')!;
+  const career = newGame({ country: cc, mode: 'career', path: 'join', seed: 3, player: { name: 'Career Person', gender: 'unspecified', age: 30, background: 'teacher', regionId: cc.regions[0].id, beliefs: { economy: 0, social: 0, immigration: 0, climate: 0, foreign: 0 } } });
+  ensureDefaults(career);
+  check(career.phase === 'career' && career.partners.length >= 3 && career.pressure.length >= 5, 'career-phase game gets partners and groups');
+  const before = career.partners.length;
+  delete career.sys.world;
+  (career as unknown as { partners: unknown[] }).partners = [];
+  (career as unknown as { pressure: unknown[] }).pressure = [];
+  ensureDefaults(career);
+  ensureDefaults(career);
+  check(career.partners.length === before && !!career.sys.world, 'a save without world state is rebuilt, and init is idempotent');
+}
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);

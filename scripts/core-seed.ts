@@ -73,6 +73,9 @@ if (stage === 'opposition') {
     s.career.parliamentSeat = true;
     s.screen = 'opposition';
   });
+  const { advanceOppositionYear } = await import('../src/game/flow');
+  await advanceOppositionYear();
+  await advanceOppositionYear();
 }
 if (stage === 'gov-results') {
   update((s) => {
