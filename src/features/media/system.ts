@@ -17,6 +17,9 @@ registerSystem({
 
   preStep(s, ctx) {
     if (ctx.kind !== 'player') return;
+    // the finished year's front pages are still in s.frontPages here; keep them before the next set replaces them
+    const last = s.gov.lastResults;
+    if (last && s.frontPages?.length) (mediaOf(s).frontArchive ??= {})[last.year] = structuredClone(s.frontPages);
     for (const p of mediaOf(s).pending) if (Object.keys(p.groups).length) addGroupDeltas(ctx, p.label, p.groups);
   },
 
