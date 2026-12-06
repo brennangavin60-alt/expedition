@@ -161,6 +161,14 @@ function preStep(s: GameState, ctx: YearCtx) {
     addEffect(ctx, 'gdp_growth', round(-0.5 * Math.min(1.4, mult), 2), 'Bond market sell-off hits investment', 'event');
     ctx.notes.push(`Bond market panic. Investors demanded about 1.5 points more to hold ${s.country.name}'s debt.`);
   }
+  // below investment grade, credit tightens and growth suffers; a weak currency also lifts prices
+  const junk = Math.max(0, (m.notch ?? 0) - 9);
+  if (junk > 0) {
+    const bank = bankFor(s.country);
+    const k = (bank.reserve ? 0.5 : 1) * Math.min(1.4, mult);
+    addEffect(ctx, 'gdp_growth', round(-Math.min(5, 0.45 * junk) * k, 2), `Lost market confidence at a ${rating} rating: credit is tight`, 'system');
+    if (junk >= 4 && !bank.reserve && !bank.eurozone) addEffect(ctx, 'inflation', round(Math.min(3, 0.35 * junk) * k, 2), 'Weak currency pushes up import prices', 'system');
+  }
   // rate rises and falls pass through to mortgages and investment
   const hist = m.history;
   const last = hist[hist.length - 1];
