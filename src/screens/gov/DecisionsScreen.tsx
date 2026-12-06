@@ -3,7 +3,8 @@ import { SPEND_KEYS, SPEND_LABELS, TAX_KEYS, TAX_LABELS } from '../../../shared/
 import { electionDue } from '../../game/flow';
 import { coalitionPartners, finalDecisions, loadEvents, pendingDecisions, runPreflight, signIntoLaw } from '../../game/gov';
 import { fmtMoney } from '../../game/selectors';
-import { go, update, useGame } from '../../game/store';
+import { getGame, go, update, useGame } from '../../game/store';
+import { divideOnPackage } from '../../features/scenes/chamber/division';
 import { fiscalPicture, pctToBn } from '../../engine/economy';
 import { Button, Empty, Panel, Slider, Tag, WorkingSteps, toast } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
@@ -75,6 +76,7 @@ export function DecisionsScreen() {
 
   const sign = async () => {
     setWorking('sign');
+    divideOnPackage(getGame());
     try {
       await signIntoLaw();
     } finally {
