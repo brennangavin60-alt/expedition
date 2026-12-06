@@ -258,12 +258,14 @@ export function ConversationScreen() {
           <p className="cv-topic">{conv.topic}</p>
           <ul className="cv-people">
             {conv.participants.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="cv-person">
+                <Portrait id={p.characterId ?? p.personaId ?? p.id} name={p.name} kind={participantKind(g, p)} role={p.role} color={participantColor(g, p)} size={40} />
                 <span className="cv-name">{p.name}</span>
                 <span className="cv-role">{p.role}</span>
               </li>
             ))}
-            <li className="is-player">
+            <li className="is-player cv-person">
+              <Portrait id="player" name={g.player.name} kind="politician" role={g.office} age={g.player.age} gender={g.player.gender} color={g.parties.find((x) => x.id === g.playerPartyId)?.color} size={40} />
               <span className="cv-name">{g.player.name}</span>
               <span className="cv-role">{g.office}</span>
             </li>
