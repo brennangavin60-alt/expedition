@@ -216,6 +216,9 @@ export function BriefingScreen() {
               <Row label="Debt interest" v={fiscal.interest} />
               <div className="divider" />
               <Row label={fiscal.deficit >= 0 ? 'Deficit at current settings' : 'Surplus at current settings'} v={Math.abs(fiscal.deficit)} strong extra={fmtMoney(g, pctToBn(g.country, Math.abs(fiscal.deficit)))} />
+              <Button size="sm" variant="ghost" onClick={() => go('budget')}>
+                Full breakdown
+              </Button>
             </div>
           </Panel>
 
