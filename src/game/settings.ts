@@ -6,7 +6,7 @@ import type { Difficulty } from '../../shared/types';
 interface Settings {
   /** answer every AI call from pre-written responses, with no network */
   demo: boolean;
-  /** subtle sound effects, off by default */
+  /** synthesised sound effects, on by default */
   sound: boolean;
   /** default difficulty for new games */
   difficulty: Difficulty;
@@ -24,7 +24,7 @@ export const useSettings = create<Settings>()(
   persist(
     (set) => ({
       demo: false,
-      sound: false,
+      sound: true,
       difficulty: 'realistic',
       voice: true,
       tutorial: true,

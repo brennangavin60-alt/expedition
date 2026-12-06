@@ -14,6 +14,7 @@ import { Button, Empty, Spinner, Tag, Ticker } from '../../ui/kit';
 import { StvCountView } from '../../features/elections/StvCount';
 import { systemContext } from '../../game/systems';
 import type { ElectionResultX } from '../../engine/elections';
+import { useMapUi } from '../../features/map/store';
 import './election.css';
 
 interface Flavour {
@@ -210,6 +211,20 @@ function Night({ g, r }: { g: GameState; r: ElectionResult }) {
 
   const [declared, setDeclared] = useState(0);
   const [speed, setSpeed] = useState(1);
+
+  // light up each seat on the map as it declares (general elections share the map's constituency ids)
+  useEffect(() => {
+    if (local) return;
+    const out: Record<string, string> = {};
+    for (const c of order.slice(0, declared)) {
+      const count: Record<string, number> = {};
+      for (const w of c.winners) count[w] = (count[w] ?? 0) + 1;
+      const top = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+      if (top) out[c.id] = top[0];
+    }
+    useMapUi.getState().setDeclared(out);
+  }, [declared, order, local]);
+  useEffect(() => () => useMapUi.getState().setDeclared(null), []);
   const done = declared >= n;
 
   useEffect(() => {
