@@ -307,8 +307,15 @@ function Sidebar({ g }: { g: GameState }) {
 
 function MobileNav({ g }: { g: GameState }) {
   const go = useStore((s) => s.go);
+  const ref = useRef<HTMLElement>(null);
+  // keep the current screen's tab in view when navigation happens elsewhere (buttons, tutorial)
+  useEffect(() => {
+    const nav = ref.current;
+    const active = nav?.querySelector<HTMLElement>('.is-active');
+    if (nav && active) nav.scrollTo({ left: active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2, behavior: 'auto' });
+  }, [g.screen]);
   return (
-    <nav className="mobile-nav" aria-label="Main">
+    <nav ref={ref} className="mobile-nav" aria-label="Main">
       {navFor(g).map((it) => (
         <button key={it.id} data-tour={`nav-${it.id}`} aria-current={g.screen === it.id ? "page" : undefined} className={`nav-item ${g.screen === it.id ? "is-active" : ""}`} onClick={() => go(it.id)}>
           <Icon name={it.icon} size={16} />

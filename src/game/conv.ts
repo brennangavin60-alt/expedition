@@ -104,6 +104,12 @@ function charRole(c: Character): string {
   return c.outlet && !t.includes(c.outlet) ? `${t}, ${c.outlet}` : t;
 }
 
+/** "Leader of Sinn Féin" rather than "Leader of Sinn Féin, Sinn Féin". */
+function partyRole(c: Character, party: string): string {
+  const t = c.title || 'Leader';
+  return t.includes(party) ? t : `${t}, ${party}`;
+}
+
 function charParticipant(c: Character): ConvParticipant {
   return { id: c.id, name: c.name, role: charRole(c), characterId: c.id };
 }
@@ -138,7 +144,7 @@ export function startDebate(opts: { returnTo: string; topic?: string; title?: st
   if (rivals.length) {
     for (const c of rivals) {
       const p = g.parties.find((x) => x.id === c.partyId);
-      parts.push({ ...charParticipant(c), role: p ? `${c.title || 'Leader'}, ${p.name}` : charRole(c) });
+      parts.push({ ...charParticipant(c), role: p ? partyRole(c, p.name) : charRole(c) });
     }
   } else {
     const other = g.parties.find((p) => p.id !== g.playerPartyId);
@@ -165,7 +171,7 @@ export function startQuestions(opts: { returnTo: string }): void {
       .map((p) => ({ p, c: leaderOf(g, p.id) }))
       .filter((x): x is { p: (typeof g.parties)[number]; c: Character } => !!x.c)
       .slice(0, 2)
-      .map(({ p, c }) => ({ ...charParticipant(c), role: `${c.title || 'Leader'}, ${p.name}` }));
+      .map(({ p, c }) => ({ ...charParticipant(c), role: partyRole(c, p.name) }));
     startConversation({
       mode: 'questions',
       title: t.questions,

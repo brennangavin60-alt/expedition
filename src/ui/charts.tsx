@@ -21,7 +21,7 @@ export function Sparkline({ data, width = 96, height = 28, color = 'var(--text-2
     mid = `M${x(last)},${y(data[last])}` + projection.map((p, i) => `L${x(last + 1 + i)},${y(p.mid)}`).join('');
   }
   return (
-    <svg width={width} height={height} aria-hidden style={{ overflow: 'visible' }}>
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" aria-hidden style={{ overflow: 'visible', minWidth: 0, flexShrink: 1 }}>
       {band && <path d={band} fill="var(--band)" />}
       {mid && <path d={mid} stroke={color} strokeWidth={1.25} strokeDasharray="2 2" fill="none" opacity={0.7} />}
       <path d={d} stroke={color} strokeWidth={1.5} fill="none" strokeLinejoin="round" />
