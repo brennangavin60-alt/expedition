@@ -1,5 +1,8 @@
 import type { Character, ConversationMode, ConversationScore } from '../../shared/types';
-import { uid } from '../engine/rng';
+import { makeRng, uid } from '../engine/rng';
+import { makeNames } from '../engine/names';
+import { outletByName, shiftOutlet } from '../features/media/outlets';
+import { mediaOf } from '../features/media/state';
 import { api, withFallback } from './api';
 import { addNews, remember } from './common';
 import { aiContext, charBrief, headOfGovernment, latestPoll, leaderOf, tickLabel } from './selectors';

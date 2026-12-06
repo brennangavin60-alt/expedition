@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { INDICATOR_META } from '../../../shared/types';
-import { electionDue, prepareGeneralElection, runConfidenceVote, runLeadershipContest, type ConfidenceResult, type ContestResult } from '../../game/flow';
+import { electionDue, prepareGeneralElection, runConfidenceVote, runLeadershipContest } from '../../game/flow';
 import { beginNextYear, coalitionPartners, loadEvents, pipelineAhead } from '../../game/gov';
 import { fmtMoney, governingSeats, majorityNeeded, oppositionLeader, playerParty, rivals } from '../../game/selectors';
 import { go, update, useGame, useStore } from '../../game/store';
@@ -8,7 +8,7 @@ import { startInterview, startQuestions } from '../../game/conv';
 import { fiscalPicture, pctToBn } from '../../engine/economy';
 import { Button, Empty, Modal, Panel, Spinner, Tag } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
-import { ContestModal } from '../career/ContestModal';
+import { ConfidenceModal, ContestModal } from '../career/ContestModal';
 import { ChartPanel, GroupApproval, IndicatorGrid, StepTrail, recurringPct } from './govParts';
 import { Slot } from '../../ui/slots';
 
@@ -16,8 +16,6 @@ export function BriefingScreen() {
   const g = useGame();
   const busy = useStore((s) => s.busy);
   const [loadingEvents, setLoadingEvents] = useState(false);
-  const [confidence, setConfidence] = useState<ConfidenceResult | null>(null);
-  const [contest, setContest] = useState<ContestResult | null>(null);
   const t = g.country.titles;
   const events = g.events.filter((e) => e.year === g.year);
   const due = electionDue(g);
@@ -80,7 +78,7 @@ export function BriefingScreen() {
                   {opp?.name ?? 'The opposition'} has tabled a motion of no confidence in the government. The vote is today. You hold {seats} of {g.country.seats} seats with your partners.
                 </span>
               </div>
-              <Button variant="primary" onClick={() => setConfidence(runConfidenceVote())}>
+              <Button variant="primary" onClick={() => runConfidenceVote()}>
                 Face the vote
               </Button>
             </div>
@@ -94,7 +92,7 @@ export function BriefingScreen() {
                   {rivals(g).sort((a, b) => b.ambition - a.ambition)[0]?.name ?? 'A senior colleague'} has gathered the signatures to challenge you for the leadership of {pp.name}.
                 </span>
               </div>
-              <Button variant="primary" onClick={() => setContest(runLeadershipContest('defence'))}>
+              <Button variant="primary" onClick={() => runLeadershipContest('defence')}>
                 Fight the challenge
               </Button>
             </div>
@@ -295,41 +293,8 @@ export function BriefingScreen() {
         </div>
       </div>
 
-      <Modal
-        open={!!confidence}
-        onClose={() => setConfidence(null)}
-        title="Motion of no confidence"
-        footer={
-          <Button
-            variant="primary"
-            onClick={() => {
-              const lost = confidence && !confidence.survived;
-              setConfidence(null);
-              if (lost) prepareGeneralElection();
-            }}
-          >
-            {confidence?.survived ? 'Back to work' : 'To the election'}
-          </Button>
-        }
-      >
-        {confidence && (
-          <div className="col" style={{ gap: 12 }}>
-            <div className="gv-vote">
-              <div>
-                <div className="eyebrow">For the government</div>
-                <div className="num gv-big pos">{confidence.yes}</div>
-              </div>
-              <div>
-                <div className="eyebrow">Against</div>
-                <div className="num gv-big neg">{confidence.no}</div>
-              </div>
-            </div>
-            <p>{confidence.detail}</p>
-            {!confidence.survived && <p className="muted">The government has fallen. A general election has been called.</p>}
-          </div>
-        )}
-      </Modal>
-      <ContestModal result={contest} onClose={() => setContest(null)} />
+      <ConfidenceModal />
+      <ContestModal />
     </div>
   );
 }
