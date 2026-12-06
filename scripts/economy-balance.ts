@@ -61,8 +61,8 @@ const STRATEGIES: Strategy[] = [
     step: (b, base, c) => {
       // steer the deficit towards about 2% of GDP, protect services, invest a little in housing and climate
       if (c.deficit > 2.5) {
-        b.taxes.income_tax = Math.min(base.taxes.income_tax + 6, b.taxes.income_tax + 0.5);
-        b.taxes.vat = Math.min(base.taxes.vat + 3, b.taxes.vat + 0.3);
+        b.taxes.income_tax = Math.min(base.taxes.income_tax + 10, b.taxes.income_tax + (c.deficit > 5 ? 1.5 : 0.8));
+        b.taxes.vat = Math.min(base.taxes.vat + 4, b.taxes.vat + 0.5);
         clampSpend(b, base, 'defence', -0.05, 0.8);
         clampSpend(b, base, 'infrastructure', -0.05, 0.8);
       } else if (c.deficit < 0.5 && c.debt > 60) {
