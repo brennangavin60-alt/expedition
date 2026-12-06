@@ -20,6 +20,8 @@ import './styles/layout.css';
 import './features';
 import { App } from './App';
 
+if (import.meta.env.DEV) void import('./dev/qa');
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

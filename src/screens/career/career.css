@@ -167,7 +167,7 @@
 }
 
 /* next step banner */
-.cr-next { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(180px, 1fr) auto; gap: 8px 28px; align-items: center; padding: 16px 18px; border: 1px solid var(--line-2); border-left: 3px solid var(--accent); border-radius: var(--r-2); background: var(--bg-2); }
+.cr-next { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 8px 28px; align-items: center; padding: 16px 18px; border: 1px solid var(--line-2); border-left: 3px solid var(--accent); border-radius: var(--r-2); background: var(--bg-2); }
 .cr-next-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .cr-next-title { margin: 0; font-size: 18px; line-height: 1.25; }
 .cr-next-detail { margin: 0; font-size: 13px; max-width: 62ch; }
