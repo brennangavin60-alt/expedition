@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { go, useGame } from '../../game/store';
 import { Button, Delta, Panel, Tag } from '../../ui/kit';
+import { Portrait } from '../art/Portrait';
 import { usePending } from './ai';
 import { cashFormatter, moodLabel } from './citizens';
 import { fallbackText } from './text';
@@ -111,10 +112,13 @@ export function CitizenCard({ c, log, year, delay = 0, animate }: { c: Citizen; 
   const gone = log.snap.job === 'abroad';
   return (
     <article className={`pp-card ${animate ? 'pp-in' : ''} ${gone ? 'is-gone' : ''} ${c.hostile ? 'is-hostile' : log.snap.mood > 40 ? 'is-backing' : ''}`} style={animate ? { animationDelay: `${delay}ms` } : undefined} aria-label={`${c.name}, ${c.occupation}, ${c.place}`}>
-      <div>
-        <div className="pp-name">{c.name}</div>
-        <div className="pp-role">
-          {c.occupation[0].toUpperCase() + c.occupation.slice(1)}, {c.place}
+      <div className="pp-head">
+        <Portrait id={c.id} name={c.name} kind="citizen" role={c.occupation} age={c.age} size={44} />
+        <div>
+          <div className="pp-name">{c.name}</div>
+          <div className="pp-role">
+            {c.occupation[0].toUpperCase() + c.occupation.slice(1)}, {c.place}
+          </div>
         </div>
       </div>
       {log.life.length > 0 && (
