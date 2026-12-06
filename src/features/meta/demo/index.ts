@@ -7,7 +7,7 @@
 import { EVENT_KINDS } from '../../../game/gov';
 import { conversationScore, conversationTurn } from './conversations';
 import { pickEvent, type DemoEvent } from './events';
-import { electionFlavour, frontPages, socialPosts, whatOf } from './flavour';
+import { electionFlavour, frontPages, gapClause, socialPosts, whatOf } from './flavour';
 import { GENERIC, TOPICS, type Dir, type Template } from './reviews';
 import { aiYear, careerEvent, careerIssue, careerOutcome, careerPost, enrich, legacy } from './world';
 
@@ -138,7 +138,6 @@ function analyse(b: any) {
   const first = whatOf(decisions[0].summary);
   const head = (b.context?.titles?.headOfGov as string | undefined) ?? 'The Prime Minister';
   const unemp = typeof ind.unemployment === 'number' ? ind.unemployment.toFixed(1) : '';
-  const def = typeof ind.deficit === 'number' ? ind.deficit.toFixed(1) : '';
   const consolidating = rs.filter((r) => (r._topic && TAX_TOPICS.has(r._topic) ? r._dir === 'up' : r._dir === 'down')).length >= rs.length / 2;
 
   const headlines = consolidating
@@ -146,7 +145,7 @@ function analyse(b: any) {
     : [`Government ${first.phrase ? 'backs' : first.verb} ${first.what} despite pressure on the public finances`, `Ministers defend ${first.what} as the borrowing figures rise`, 'A package for growth, with the bill left for later'];
 
   const attackLines = [
-    `${first.what[0].toUpperCase()}${first.what.slice(1)} is the latest in a line of decisions that ask ordinary families to pay for the Government’s mistakes. Unemployment is ${unemp}% and the deficit is ${def}% of GDP. That is a reaction, not a plan.`,
+    `${first.what[0].toUpperCase()}${first.what.slice(1)} is the latest in a line of decisions that ask ordinary families to pay for the Government’s mistakes. Unemployment is ${unemp}% and ${gapClause(ind.deficit)}. That is a reaction, not a plan.`,
     `${head} calls this tough but fair. It is neither. Nobody on the Government benches has said who pays for ${first.what}, or what happens to the people it leaves behind.`,
     `This package has no jobs in it. Unemployment is ${unemp}% and the Government’s answer is ${first.what}. People are not asking for another announcement.`,
   ];
@@ -244,7 +243,7 @@ function preflight(b: any) {
 
   const advisors = consolidating
     ? {
-        finance: `This narrows the gap, but with the deficit at ${typeof ind.deficit === 'number' ? ind.deficit.toFixed(1) : 'this'}% of GDP and receipts still falling short, treat the saving as a ceiling, not a floor.`,
+        finance: `This narrows the gap, but ${gapClause(ind.deficit)} and receipts have fallen short before, so treat the saving as a ceiling, not a floor.`,
         social: 'The burden falls on lower-income households and on public sector workers. Anyone on welfare or on the dole has the least room to absorb it.',
         party_whip: 'Backbenchers will accept cuts in principle. In their own constituencies they will ask for exceptions, and a handful may abstain.',
       }
