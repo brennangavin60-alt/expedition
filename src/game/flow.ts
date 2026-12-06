@@ -218,7 +218,7 @@ export function runConfidenceVote(): ConfidenceResult {
     blocs.push({ label: partyById(s, id)?.name ?? id, seats, yes: y, note: y < seats ? 'Partner in revolt' : 'Coalition partner' });
   }
   // independents and small parties split
-  const ind = s.gov.seats['independents'] ?? 0;
+  const ind = s.gov.governing.includes('independents') ? 0 : s.gov.seats['independents'] ?? 0;
   const indYes = Math.round(ind * clamp(0.35 + (s.approval - 30) / 100 + rng.normal(0.08), 0, 1));
   if (ind) blocs.push({ label: 'Independents', seats: ind, yes: indYes, note: `${indYes} of ${ind} backed the government` });
   yes += indYes;

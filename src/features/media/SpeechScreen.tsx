@@ -155,13 +155,30 @@ function Result({ result, fresh }: { result: SpeechResult; fresh: boolean }) {
 
       <Panel eyebrow="What it changes" title="Effects">
         <div className="md-effects">
-          {effects.map((e) => (
-            <div key={e.label} className="md-effect">
-              <span className="faint">{e.label}</span>
-              <Delta value={e.value} decimals={Number.isInteger(e.value) ? 0 : 1} suffix={e.unit} size={13} />
-            </div>
-          ))}
+          {effects
+            .filter((e) => !e.group)
+            .map((e) => (
+              <div key={e.label} className="md-effect">
+                <span className="faint">{e.label}</span>
+                <Delta value={e.value} decimals={Number.isInteger(e.value) ? 0 : 1} suffix={e.unit} size={13} />
+              </div>
+            ))}
         </div>
+        {effects.some((e) => e.group === 'press') && (
+          <>
+            <div className="eyebrow" style={{ margin: '14px 0 6px' }}>Standing with each outlet</div>
+            <div className="md-effects">
+              {effects
+                .filter((e) => e.group === 'press')
+                .map((e) => (
+                  <div key={e.label} className="md-effect">
+                    <span className="faint">{e.label}</span>
+                    <Delta value={e.value} decimals={0} size={13} />
+                  </div>
+                ))}
+            </div>
+          </>
+        )}
         {g.gov.inPower && g.phase === 'government' && (sp.occasion === 'budget' || sp.occasion === 'conference') && <p className="faint md-note">Approval and group swings show up, labelled, in this year’s results.</p>}
       </Panel>
 
