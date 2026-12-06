@@ -169,3 +169,16 @@
 @media (prefers-reduced-motion: reduce) {
   .en-decl, .en-line, .en-you, .en-final { animation: none; }
 }
+
+/* ---------- PR-STV count section */
+.en-count { max-width: 1600px; width: 100%; margin: 0 auto; padding: 8px 28px 32px; }
+.en-count > .stv { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--r-2); padding: 18px 20px 20px; }
+.en-count-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px 24px; flex-wrap: wrap; padding-bottom: 12px; }
+.en-count-title { font-size: 20px; line-height: 1.2; }
+.en-count-chips { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.en-chip { background: var(--bg-2); border: 1px solid var(--line-2); color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 600; padding: 6px 12px; border-radius: var(--r-1); cursor: pointer; }
+.en-chip:hover { color: var(--text); border-color: var(--text-3); }
+.en-chip.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.en-chip-select { width: auto; padding: 5px 10px; font-size: 12.5px; }
+@media (max-width: 1100px) { .en-count { padding: 8px 18px 28px; } }
+@media (max-width: 520px) { .en-count { padding: 8px 12px 24px; } .en-count > .stv { padding: 14px 12px; } }
