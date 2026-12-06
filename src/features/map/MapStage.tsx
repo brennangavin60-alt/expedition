@@ -51,6 +51,7 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
   const selected = useMapUi((s) => s.selected);
   const reframe = useMapUi((s) => s.reframe);
   const declared = useMapUi((s) => s.declared);
+  const scene = useMapUi((s) => s.scene);
   const setHover = useMapUi((s) => s.setHover);
   const select = useMapUi((s) => s.select);
 
@@ -91,7 +92,7 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
 
   // frame the country on load, resize, panel changes and on request
   useEffect(() => {
-    if (!map) return;
+    if (!map || (scene && view)) return;
     const v = fit(map.box, 0, view ? 1200 : 0);
     if (v) setView(v);
   }, [map, size.w, size.h, inset.left, inset.right, inset.top, inset.bottom, reframe]);
@@ -104,6 +105,23 @@ export default function MapStage({ country, seed, g, ambient, inset = { left: 0,
     const v = fit(bbox(r.multi), 0.2, 1600);
     if (v) setView({ ...v, pitch: 50, bearing: -14 });
   }, [selected]);
+
+  // a scene opening: the camera dives into the capital while the scene fades in; closing pulls back out
+  const hadScene = useRef(false);
+  useEffect(() => {
+    if (!map || ambient) return;
+    if (scene) {
+      hadScene.current = true;
+      const cap = map.cities.find((c) => c.capital) ?? map.cities[0];
+      const base = fit(map.box, 0, 0);
+      if (!cap || !base) return;
+      setView({ ...base, longitude: cap.lon, latitude: cap.lat, zoom: base.zoom + 3.2, pitch: 64, bearing: -20, transitionDuration: reduced() ? 0 : 1100, transitionInterpolator: new FlyToInterpolator({ speed: 2 }) });
+    } else if (hadScene.current) {
+      hadScene.current = false;
+      const v = fit(map.box, 0, 1100);
+      if (v) setView(v);
+    }
+  }, [scene, map]);
 
   // a clock for pulsing markers and the ambient turn; off with reduced motion
   const lensDef = lensById(lens);

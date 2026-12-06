@@ -102,3 +102,6 @@
 @media (prefers-reduced-motion: reduce) {
   .md-skel span, .cv-skel span, .md-rec-dot { animation: none; }
 }
+
+/* media tab archive */
+.md-archive { display: flex; flex-direction: column; gap: 14px; }
