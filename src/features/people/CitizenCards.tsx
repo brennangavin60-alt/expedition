@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { go, useGame } from '../../game/store';
 import { Button, Delta, Panel, Tag } from '../../ui/kit';
 import { usePending } from './ai';
-import { cashFormatter, fallbackText, moodLabel } from './citizens';
+import { cashFormatter, moodLabel } from './citizens';
+import { fallbackText } from './text';
 import type { Citizen, CitizenLog, CitizensState, JobStatus, LifeEvent } from './types';
 import './people.css';
 
@@ -62,7 +63,7 @@ export function MoodBar({ value }: { value: number }) {
       </div>
       <div className="pp-mood-label">
         <span>{moodLabel(value)}</span>
-        <span>of you</span>
+        <span>toward you</span>
       </div>
     </div>
   );
@@ -89,7 +90,7 @@ function Stats({ c, log, fmt }: { c: Citizen; log: CitizenLog; fmt: (n: number) 
             <span className="num">{fmt(n.housing)}/mo</span>
             <Delta value={pct(n.housing, p.housing)} good={-1} decimals={0} suffix="%" hideZero />
           </dd>
-          <dt>Hospital wait</dt>
+          <dt title="Hospital waiting time">Wait</dt>
           <dd>
             <span className="num">{n.wait} wks</span>
             <Delta value={n.wait - p.wait} good={-1} decimals={0} hideZero />

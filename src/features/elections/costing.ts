@@ -52,16 +52,29 @@ export function summarise(s: GameState, drafts: PledgeDraft[], lines: CouncilLin
   const ceiling = Math.max(REFERENCE_DEFICIT, deficit);
   const gapPct = Math.max(0, implied - ceiling);
   const verdict: CouncilReport['verdict'] = gapPct > 0.15 ? 'does_not_add_up' : net > 0.25 && implied > REFERENCE_DEFICIT - 0.5 ? 'tight' : 'adds_up';
-  if (spend > 0.5 && raise < spend * 0.3) {
+  if (spend > 0.5 && raise < spend * 0.3 && verdict !== 'adds_up') {
     for (const l of lines) if (l.cost_pct > 0.2 && !l.flags.includes('Unfunded')) l.flags.push('Unfunded');
+  }
+  if (verdict === 'adds_up') for (const l of lines) l.flags = l.flags.filter((x) => x !== 'Unfunded');
+  // an outcome pledge on borrowing is checked against the package's own arithmetic, whatever else was flagged
+  for (const d of drafts) {
+    if (d.target.kind !== 'indicator' || d.target.key !== 'deficit') continue;
+    const l = lines.find((x) => x.id === d.id);
+    if (!l) continue;
+    const to = d.target.to ?? REFERENCE_DEFICIT;
+    l.flags = l.flags.filter((x) => x !== 'Contradiction');
+    if (implied > to + 0.15) {
+      l.flags.push('Contradiction');
+      l.comment = `The package itself would push borrowing to ${round(implied, 1)}% of GDP, above the ${to}% promised.`;
+    }
   }
   const gdp = pctToBn(s.country, 1);
   const cur = s.country.currency;
   const fmt = (bn: number) => `${cur}${Math.abs(bn) >= 10 ? Math.round(Math.abs(bn)) : round(Math.abs(bn), 1)}bn`;
   const text =
     verdict === 'adds_up'
-      ? `The package ${net > 0 ? `costs about ${fmt(net * gdp)} a year` : `saves about ${fmt(-net * gdp)} a year`}. With the deficit at ${round(deficit, 1)}% of GDP it leaves borrowing around ${round(implied, 1)}%.`
-      : `The package adds about ${fmt(net * gdp)} a year. With the deficit already at ${round(deficit, 1)}% of GDP, borrowing would reach about ${round(implied, 1)}%: ${fmt(gapPct * gdp)} a year more than the ${round(ceiling, 1)}% ceiling.`;
+      ? `The package ${net > 0 ? `costs about ${fmt(net * gdp)} a year` : `saves about ${fmt(-net * gdp)} a year`}. With a ${balanceText(deficit)} today, the balance would be a ${balanceText(implied)}.`
+      : `The package adds about ${fmt(net * gdp)} a year. Starting from a ${balanceText(deficit)}, the balance would move to a ${balanceText(implied)}: ${fmt(gapPct * gdp)} a year more than the ${round(ceiling, 1)}% ceiling.`;
   return {
     year: s.gov.nextElectionYear,
     lines,
@@ -88,4 +101,9 @@ export function mergeCouncil(s: GameState, drafts: PledgeDraft[], base: CouncilR
     return { id: b.id, cost_pct: pct, cost_bn: round(pctToBn(s.country, pct), 1), flags, comment: a.comment || b.comment, source: 'council' as const };
   });
   return summarise(s, drafts, lines, false, ai.summary || undefined);
+}
+
+/** Spells out the sign convention so nobody reads a surplus as a deficit. */
+export function balanceText(deficit: number) {
+  return deficit < 0 ? `surplus of ${Math.abs(deficit).toFixed(1)}% of GDP` : `deficit of ${deficit.toFixed(1)}% of GDP`;
 }

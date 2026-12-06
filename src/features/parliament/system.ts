@@ -70,7 +70,7 @@ registerSystem({
       }
       const lean = c.econ - pp.econ;
       const conflict = Math.max(0, -Math.sign(pkg.econ) * lean) * (Math.abs(pkg.econ) / 25);
-      if (conflict >= 14 && m.loyalty < 55 && rng.chance(0.4)) {
+      if (conflict >= 18 && m.loyalty < 55 && rng.chance(0.35)) {
         dismissMinister(s, def.key, 'resigned');
         addScandal(ctx, 1.5, `${m.portfolio} resigns over the package`);
         ctx.notes.push(`${c.name} resigned as ${m.portfolio} in protest at the package. The post is vacant.`);
@@ -94,7 +94,8 @@ registerSystem({
       p.history = p.history.slice(0, 12);
     }
     if (ctx.defeated) adjustApproval(s, ctx, -(2 + ((pf?.vote.rebels ?? 0) > 0 ? 1 : 0)), 'Lost the vote on the budget');
-    earnYearlyCapital(s, passed, !!pf?.forced);
+    const contested = !!pf && (pf.vote.wavering ?? 0) > 0 || (!!pf && Math.abs(pf.vote.yes - pf.vote.no) < s.country.seats * 0.1);
+    earnYearlyCapital(s, passed, !!pf?.forced, contested);
 
     // good and bad media performances this year
     let gained = 0;
