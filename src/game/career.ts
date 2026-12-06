@@ -8,6 +8,7 @@ import { api, withFallback } from './api';
 import { addNews, remember } from './common';
 import { startDebate, startInterview, startMeeting } from './conv';
 import { aiGovernmentYear, electionDue, prepareGeneralElection, runLeadershipContest, type ContestResult } from './flow';
+import { core } from './coreState';
 import { aiContext, charBrief, currentShares, homeRegion, latestPoll, leaderOf, partyById, playerParty, pollContext, rivals, tickLabel } from './selectors';
 import type { GameState, LocalIssue } from './state';
 import { getGame, go, update, useStore } from './store';
@@ -118,6 +119,7 @@ const bgMult = (s: GameState, id: ActionId) => BG_BONUS[s.player.background]?.[i
 
 export const fmtK = (g: Pick<GameState, 'country'>, v: number) => `${g.country.currency}${Math.round(v)}k`;
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+const ordinal = (n: number) => (n === 1 ? 'first' : n === 2 ? 'second' : n === 3 ? 'third' : `${n}th`);
 
 // ------------------------------------------------------------------ stats helpers
 
@@ -1219,6 +1221,8 @@ export async function endSeason(): Promise<void> {
       if (s.t % 2 === 1) s.polls.push({ label: tickLabel(s), t: s.t, shares: currentShares(s), approval: s.approval });
       promotions(s);
       if (s.t % 2 === 1 && s.year === s.gov.nextElectionYear - 1) holdConvention(s);
+      if (core(s).byElectionAt !== undefined && s.t >= core(s).byElectionAt! && !electionDue(s)) holdByElection(s);
+      planByElection(s);
     });
 
     const g1 = getGame();
@@ -1254,19 +1258,35 @@ function startLocalElection() {
 
 const WARD_NAMES = ['Central', 'Riverside', 'Market', 'North', 'South', 'East', 'West', 'Hillfield', 'Abbey', 'Harbour'];
 
+/** Party shares in the player's home area, and the points the player's own standing adds for them. */
+function localBase(s: GameState) {
+  const region = homeRegion(s);
+  const national = latestPoll(s);
+  const model = rawShares(pollContext(s), regionGroupMix(region), region.lean);
+  const blend: Record<string, number> = {};
+  for (const p of s.parties) blend[p.id] = 0.55 * (national[p.id] ?? 0) + 0.45 * (model[p.id] ?? 0);
+  const c = s.career;
+  const boost = clamp((c.localSupport - 30) * 0.25 + (s.player.ratings.recognition - 10) * 0.08 + c.endorsements.length * 1.2 + (s.player.ratings.likeability - 50) * 0.05 + (c.councilSeat ? 2 : 0), -4, 14);
+  return { base: normaliseShares(blend), boost };
+}
+
+/** A rough chance of winning a council seat if the vote were held now, for the "next step" panel. */
+export function localOutlook(g: GameState): 'Strong' | 'Open' | 'Weak' {
+  const { base, boost } = localBase(g);
+  const rival = Math.max(...Object.entries(base).filter(([id]) => id !== g.playerPartyId).map(([, v]) => v));
+  const me = (base[g.playerPartyId] ?? 0) + boost;
+  const pr = g.country.electoral === 'pr';
+  const margin = me - (pr ? rival * 0.55 : rival);
+  return margin >= 3 ? 'Strong' : margin >= -3 ? 'Open' : 'Weak';
+}
+
 function buildLocalElection(s: GameState): ElectionResult {
   const rng = makeRng(s.seed, `local-${s.t}`);
   const region = homeRegion(s);
   const pid = s.playerPartyId;
   const pr = s.country.electoral === 'pr';
   const wardSeats = pr ? 3 : 1;
-  const national = latestPoll(s);
-  const model = rawShares(pollContext(s), regionGroupMix(region), region.lean);
-  const blend: Record<string, number> = {};
-  for (const p of s.parties) blend[p.id] = 0.55 * (national[p.id] ?? 0) + 0.45 * (model[p.id] ?? 0);
-  const base = normaliseShares(blend);
-  const c = s.career;
-  const boost = clamp((c.localSupport - 30) * 0.25 + (s.player.ratings.recognition - 10) * 0.08 + c.endorsements.length * 1.2 + (s.player.ratings.likeability - 50) * 0.05 + (c.councilSeat ? 2 : 0), -4, 14);
+  const { base, boost } = localBase(s);
 
   const names = rng.shuffle(WARD_NAMES).slice(0, 8);
   const playerIdx = 0;
@@ -1358,6 +1378,83 @@ export function concludeLocalElection(): void {
     settle(s);
     s.office = officeTitle(s);
     s.screen = 'career';
+  });
+}
+
+// ------------------------------------------------------------------ by-elections
+
+/** Fewest seasons before the next general election that make a by-election worth holding. */
+const BY_ELECTION_MIN_GAP = 6;
+
+const waitingForSeat = (s: GameState) => (s.career.path === 'found' ? s.rung === 'leader' : s.rung === 'member' || s.rung === 'councillor') && !isMP(s);
+
+/** Missing out at a general election should not mean five years of waiting: a seat falls vacant within a few seasons. */
+function planByElection(s: GameState) {
+  const k = core(s);
+  if (!waitingForSeat(s) || s.phase !== 'career') return;
+  if (k.byElectionAt !== undefined || k.byElectionFor === s.gov.nextElectionYear) return;
+  if (seasonsToElection(s) < BY_ELECTION_MIN_GAP) return;
+  k.byElectionAt = s.t + 3;
+  k.byElectionFor = s.gov.nextElectionYear;
+  const when = labelAt(s, k.byElectionAt);
+  note(s, `A seat has fallen vacant in ${homeRegion(s).name}. The by-election is in ${when}.`, 'good');
+  addNews(s, cap(s.country.titles.legislatureShort), `By-election called in ${homeRegion(s).name} for ${when}.`, 'neutral');
+}
+
+function holdByElection(s: GameState) {
+  const k = core(s);
+  k.byElectionAt = undefined;
+  const rng = makeRng(s.seed, `by-${s.t}`);
+  const pp = playerParty(s);
+  const region = homeRegion(s);
+  const found = s.career.path === 'found';
+  const label = tickLabel(s);
+  const seat = `${region.name} by-election`;
+  let selected = true;
+  if (!found) selected = selectionScore(s) + rng.normal(4) >= SELECTION_THRESHOLD - 6;
+  if (!selected) {
+    s.career.partyFavour = clamp(s.career.partyFavour - 1, 0, 100);
+    s.timeline.push({ t: s.t, label, title: `Passed over for the ${region.name} by-election`, detail: 'The party chose another candidate. The next chance is the general election.', kind: 'contest', won: false });
+    note(s, `The party picked someone else for the ${region.name} by-election.`, 'bad');
+    k.byElection = { region: region.name, seat, selected: false, won: false, shares: [], detail: `${pp.name} chose a different candidate for the ${region.name} by-election. Build more support before the convention before the general election.` };
+    return;
+  }
+  const { base, boost } = localBase(s);
+  const shares: Record<string, number> = {};
+  for (const p of s.parties) shares[p.id] = Math.max(0.2, (base[p.id] ?? 0) + rng.normal((base[p.id] ?? 0) * 0.15 + 0.8));
+  // a by-election rewards a known local candidate more than a general election does, and punishes the government
+  shares[s.playerPartyId] += boost * 1.4 + (found ? (s.momentum[s.playerPartyId] ?? 0) * 6 : 0);
+  for (const id of s.gov.governing) if (id !== s.playerPartyId) shares[id] *= 0.9;
+  const norm = normaliseShares(shares);
+  const ranked = Object.entries(norm).sort((a, b) => b[1] - a[1]);
+  const won = ranked[0][0] === s.playerPartyId;
+  const mine = round(norm[s.playerPartyId] ?? 0, 1);
+  const detail = won ? `${s.player.name} wins ${seat} for ${pp.name} with ${mine}% of the vote.` : `${s.player.name} finishes ${ordinal(ranked.findIndex(([id]) => id === s.playerPartyId) + 1)} in ${seat} on ${mine}%.`;
+  if (won) {
+    s.career.parliamentSeat = true;
+    if (!found) s.rung = 'backbencher';
+    s.career.partyFavour = clamp(s.career.partyFavour + 6, 0, 100);
+    s.career.mediaAttention += 8;
+    s.career.localSupport += 3;
+    s.player.ratings.recognition += up(s.player.ratings.recognition, 4);
+    s.timeline.push({ t: s.t, label, title: `Won the ${region.name} by-election`, detail, kind: 'election', won: true });
+    addNews(s, cap(s.country.titles.legislatureShort), detail, 'good');
+    note(s, `Won the by-election. You take a seat in ${s.country.titles.legislatureShort}.`, 'good');
+    s.office = officeTitle(s);
+  } else {
+    s.career.localSupport = clamp(s.career.localSupport - 2, 0, 100);
+    s.player.ratings.recognition += up(s.player.ratings.recognition, 2);
+    s.timeline.push({ t: s.t, label, title: `Lost the ${region.name} by-election`, detail, kind: 'loss', won: false });
+    addNews(s, cap(s.country.titles.legislatureShort), detail, 'bad');
+    note(s, 'Lost the by-election. The next chance is the general election.', 'bad');
+  }
+  settle(s);
+  k.byElection = { region: region.name, seat, selected: true, won, shares: ranked.slice(0, 5).map(([partyId, share]) => ({ partyId, share: round(share, 1) })), detail };
+}
+
+export function acknowledgeByElection() {
+  update((s) => {
+    delete core(s).byElection;
   });
 }
 

@@ -6,10 +6,17 @@ import type { Difficulty } from '../../shared/types';
 interface Settings {
   /** answer every AI call from pre-written responses, with no network */
   demo: boolean;
+  /** subtle sound effects, off by default */
   sound: boolean;
+  /** default difficulty for new games */
   difficulty: Difficulty;
   /** speech-to-text buttons in interviews, debates and speeches */
   voice: boolean;
+  /** show the guided first turn in new games until it has been finished or skipped once */
+  tutorial: boolean;
+  tutorialDone: boolean;
+  /** keyboard shortcuts on or off */
+  shortcuts: boolean;
   set: (patch: Partial<Omit<Settings, 'set'>>) => void;
 }
 
@@ -20,6 +27,9 @@ export const useSettings = create<Settings>()(
       sound: false,
       difficulty: 'realistic',
       voice: true,
+      tutorial: true,
+      tutorialDone: false,
+      shortcuts: true,
       set: (patch) => set(patch),
     }),
     { name: 'mandate.settings.v1', storage: createJSONStorage(() => localStorage), partialize: ({ set: _s, ...rest }) => rest },
