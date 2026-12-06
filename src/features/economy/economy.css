@@ -106,3 +106,5 @@
 
 .ec-strip { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ec-strips { gap: 18px 24px; }
+
+.ec-grid { align-items: start; }

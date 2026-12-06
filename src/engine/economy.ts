@@ -69,7 +69,8 @@ export function otherSpending(country: Country): number {
 export function effectiveRate(country: Country, debt: number, deficit: number): number {
   const debtFloor = Math.max(90, country.baseline.debt_to_gdp + 5);
   const defFloor = Math.max(6, country.baseline.deficit + 1);
-  return country.interestRate + Math.max(0, debt - debtFloor) * 0.025 + Math.max(0, deficit - defFloor) * 0.15;
+  // the average rate on a whole stock of debt moves slowly, so the premium is modest and capped
+  return country.interestRate + Math.min(5, Math.max(0, debt - debtFloor) * 0.014 + Math.max(0, deficit - defFloor) * 0.09);
 }
 
 export interface FiscalPicture {
@@ -131,7 +132,9 @@ export function stepYear(inp: StepInput): Indicators {
 
   const dVat = budget.taxes.vat - prevBudget.taxes.vat;
   const anchor = prev.inflation > 10 ? prev.inflation * 0.6 : 2;
-  const inflation = 0.55 * prev.inflation + 0.45 * anchor + 0.25 * gap + 0.3 * dVat + e('inflation') + rng.normal(0.25);
+  // a tight labour market and strong demand push prices up, so overspending at full employment shows up as inflation
+  const overheating = 0.4 * Math.max(0, uStar - unemployment - 0.8);
+  const inflation = 0.55 * prev.inflation + 0.45 * anchor + 0.3 * gap + overheating + 0.3 * dVat + e('inflation') + rng.normal(0.25);
 
   const housingPush = spendDelta(country.budget, budget, 'housing');
   const houseTarget = 3 - 2.5 * housingPush;

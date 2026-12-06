@@ -53,6 +53,8 @@ export interface ElectionsSys {
   /** blurbs written by the AI for pool candidates, by candidate id */
   blurbs: Record<string, string>;
   council?: CouncilReport;
+  /** manifesto pledges being written, so a refresh does not lose them */
+  draft?: { year: number; drafts: import('./pledges').PledgeDraft[] };
   /** manifestos from earlier elections with how the promises ended */
   archive: { year: number; pledges: import('../../../shared/types').Pledge[] }[];
   /** decision ids already scored against the compass, to avoid double counting */
