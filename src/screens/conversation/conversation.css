@@ -7,6 +7,8 @@
 .cv-people { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 24px; }
 .cv-people li { display: flex; flex-direction: column; gap: 1px; padding-left: 10px; border-left: 1px solid var(--line-2); }
 .cv-people li.is-player { border-left: 3px solid var(--party); padding-left: 8px; }
+.cv-people li.cv-person { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-items: center; }
+.cv-person .portrait { grid-row: span 2; }
 .cv-name { font-weight: 600; color: var(--text); }
 .cv-role { font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); }
 

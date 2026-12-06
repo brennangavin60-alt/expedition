@@ -1,5 +1,51 @@
 # Changelog
 
+## Unreleased: command-centre redesign (branch `hoplite/akragas-294b2d54`)
+
+A new shell, art direction and map. No game logic was changed and every screen is still reachable; screens now dock beside a live map of the country instead of filling the window. `docs/BRIEF.md` has the new art direction in place of the old design rules.
+
+### Shell (`src/shell/`)
+- HUD across the top: year, office, and the headline figures, which tick to new values and flash green or red. Sound toggle and menu.
+- Nav rail on the left with the player's monogram and party, a docked page on the right (open, wide or hidden; big screens such as decisions, budget and election night widen it), a scrolling news wire at the bottom ("Breaking" when a story lands), and a full-screen turn card on a new year and election night.
+- The title screen has a slowly turning ambient map behind a glass menu.
+- Modals render into `document.body`. Before this, the dock's blur made every dialog inside it invisible.
+
+### Map (`src/features/map/`, `scripts/build-maps.ts`, `public/maps/`)
+- deck.gl, fully offline: Natural Earth 10m admin-1 boundaries merged into each country's game regions for the 16 preset countries (about 576 kB in total). Rebuild with `npx tsx scripts/build-maps.ts`.
+- Custom countries get a procedural map from the save seed (noise coastline, regions, cities, rivers), the same every time that save loads.
+- Constituencies are seeded Voronoi cells within each region, named after the game's constituencies. They fill with declared winners live on election night.
+- Tilted 3D with pan, zoom and fly-to on click. Regions extrude by the selected lens. Ten lenses: approval, voting intention (leading party's colour), unemployment, house prices, emigration, inequality, public services, protests and strikes, delivery projects, and the player's five citizens. Each screen picks a sensible lens until the player chooses one.
+- The approval scale centres on the live regional range (regional approval usually spans only a few points), and the legend shows those ends.
+- Hover card with the region's or seat's figures; it flips away from the dock.
+
+### Look
+- Near-black navy, amber accent, party colours, glow, grain and blur. Big Shoulders Display for big moments; IBM Plex Mono stays for numbers.
+- Portraits and sound: see the section below.
+- `prefers-reduced-motion`: no camera flights, no idle rotation, a static news wire and plain turn cards.
+
+### Honest gaps
+- Only approval, voting intention, protests, projects and citizens are simulated per region. Unemployment, house prices, emigration, inequality and services spread the national figure across regions with a fixed, labelled estimate ("regional estimate" on the legend).
+- Some outlying territories are left off the maps: Alaska and Hawaii, French overseas departments, the Canary Islands, Ceuta and Melilla, the Azores, the Caribbean Netherlands and some Australian islands. Canada's territories are folded into neighbouring regions.
+- The map loads deck.gl as separate chunks on first use (about 770 kB before gzip); the main bundle stays about 650 kB.
+- Verified: typecheck, production build and all ten check scripts; a browser pass at 1440px and 390px over the title, crash briefing, decisions, signing, results with "Why?", election night through the final count, and citizens; a save made by the previous commit (UK 1979) loads in the new shell.
+
+### Portraits and sound
+#### AI portraits (fictional people only)
+- `server/ext/art.ts`: `POST /api/ext/art/portrait` and `POST /api/ext/art/photo`, `GET /api/ext/art/file/:hash` (mounted ahead of the rate limiter in `server/index.ts`). Uses the OpenAI images API with `gpt-image-2` (the key does not have `gpt-image-1`; override with `MANDATE_IMAGE_MODEL`), 1024x1024, quality low, b64 output. Prompts describe only kind, rough age, gender, role and country style, in black and white on mid-grey, with no text or flags and "must not resemble any real public figure". Character names are never sent. Files are cached at `.cache/art/<sha1>.png` (already git-ignored), so each image is generated once. Max 2 concurrent, 60s timeout, 150 images per server process, 503 `{error}` when there is no key or generation fails.
+- `src/features/art/Portrait.tsx` + `portrait.css`: `<Portrait id name kind color size role age gender />`. One treatment everywhere: grey photo multiplied over a navy-to-party-colour gradient (duotone), halftone dot overlay, thin colour border, soft glow. Monogram (Big Shoulders Display 800) on the same background while loading, in demo mode, or if the request fails. Client: localStorage URL cache, global queue of 2, IntersectionObserver lazy start, 40 requests per session.
+- Wired into: conversation participant list (and the player), cabinet ministers and candidates, citizen cards and the citizens picker.
+- Verified: one real generation succeeded (~8s), second call returned the same URL instantly, file served as `image/png`.
+
+#### Sound
+- `src/features/meta/sfx.ts`: WebAudio only. `playSfx('tick' | 'blip' | 'sting' | 'pen' | 'turn' | 'flash' | 'good' | 'bad')` plus the old `click | sign | vote | next`. `sound` now defaults to on for new players (stored settings keep their value). The audio context resumes on first pointer or key press. `tick`, `blip` and `flash` are rate-limited.
+- Watcher: signing into law plays `pen`, a new news item `blip`, a pending election result `sting` (replaces the old vote thud), a new year `turn`, and clicks on `.btn` play `tick`.
+- `<MuteToggle />` exported from `sfx.ts` (button with `aria-pressed`, label "Sound on" / "Sound off", class `mute-toggle`, unstyled apart from that). `volume` and `mute` icons added to `src/ui/Icon.tsx`.
+
+#### Gaps
+- No portrait for the party leader card, career screens or news items yet, and `/art/photo` is not wired into the newspaper.
+- Prefers-reduced-motion only removes the portrait fade; sounds are unaffected (mute toggle covers that).
+- Generated PNGs are about 1.5 MB each; no downscale step.
+
 ## Unreleased: consequences, people and parliament (branch `hoplite/akragas-294b2d54`)
 
 This release extends the original Mandate build without replacing any of its screens. Features are registered as systems (`src/game/systems.ts`) and UI slots (`src/ui/slots.tsx`), and keep their state under `s.sys[featureId]`, so older saves load with defaults filled in. See `docs/EXTENDING.md`.

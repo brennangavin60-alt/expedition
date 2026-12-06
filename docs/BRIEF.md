@@ -20,15 +20,15 @@ Political career + run-the-country simulator. Vite + React 19 + TypeScript + zus
 - Styles: `src/styles/base.css` (tokens, `.num`, `.eyebrow`, `.muted`, `.faint`, `.row`, `.col`, `.spread`), `src/styles/ui.css`
   (`.field`, `.input`, `.textarea`, `.select`, `.choice`, `.divider`, panels, tags), `src/styles/layout.css` (`.page`, `.page-head`, `.grid .g-2 .g-3 .g-4 .g-main`).
 
-## Design rules (non-negotiable)
-- Serious, minimal, "government briefing room crossed with a well-made strategy game". Dark by default, light theme via `[data-theme]`.
-- Use CSS variables only (`--bg`, `--bg-2..4`, `--line`, `--line-2`, `--text`, `--text-2`, `--text-3`, `--accent`, `--accent-text`, `--accent-soft`, `--pos`, `--neg`, `--party`).
-  One strong accent (amber `--accent`); the player's party colour `--party` is the secondary accent.
-- NO gradients, NO glassmorphism/blur, NO glow/box-shadow effects, NO emoji anywhere, NO sparkle/"AI" icons, no AI imagery.
-  Visual interest from typography, layout, data visualisation and the flat icon set.
-- Numbers use the `.num` class (IBM Plex Mono, tabular). Serif fonts only for newspaper front pages.
-- Conversations use a transcript layout (speaker name + role above the text), never chat bubbles.
-- Animations: short and functional (≤ 300ms, or number tickers). Nothing flashy.
-- Copy: plain, specific, British/Irish spelling. Use the country's local titles from `g.country.titles`.
-- Responsive down to ~380px wide; demo target is a laptop.
-- Put component CSS in your own `.css` file next to your screen, imported by the component, with a unique class prefix.
+## Art direction (replaces the old design rules, December 2026)
+The old rules (no gradients, no glow, animations of 300ms or less, nothing flashy, no AI imagery) are cancelled. Mandate should feel like a living command centre for a country, not a website full of option buttons.
+- References: election-night broadcast graphics (touchscreen maps, swingometers, seats filling in live), the Bloomberg Terminal (dense live data that looks alive), and grand strategy games (Civilization VI, Democracy 4).
+- Mood: a political command centre at night. Deep near-black navy base, the country lit up in data, amber (`--accent`) as the main accent, party colours everywhere. The light theme via `[data-theme]` must keep working.
+- Glow, light bloom on the map, subtle grain, depth, layered panels, blur behind overlays and strong motion are allowed. Use them on purpose, not everywhere.
+- The map is the game: the shell (`src/shell/`) keeps a full interactive map of the player's country (`src/features/map/`) at the centre on every phase, with pages docked beside it. Tabs where a map doesn't fit use an illustrated scene (`src/features/scenes/`) instead. Scenes are drawn in code from live game data, never static images; every seat and person is interactive. One shared style: front-on or slightly isometric, night lighting, party colours as the main colour.
+- Typography: IBM Plex Mono (`.num`, `--font-num`) for numbers and HUD labels. Big Shoulders Display (`--font-big`) for big moments: turn transitions, election results, headlines. `--font-display` and the serif stay for newspaper front pages.
+- Every number that changes animates (tick, flash, slide).
+- AI imagery is allowed for fictional characters and newspaper photos only, through `src/features/art/Portrait.tsx`, with one treatment (navy-to-colour duotone, halftone, thin colour border), generated once and cached. Never generate images of real people, and never send a character's name to the image model. Demo mode and failures fall back to a monogram.
+- Sound is on by default with a mute toggle in the HUD (`src/features/meta/sfx.ts`).
+- `prefers-reduced-motion` gets a calmer version: no camera flights, idle animation or long transitions.
+- Still applies: CSS variables for colour, no emoji, conversations use a transcript layout (never chat bubbles), plain British/Irish copy with the country's local titles from `g.country.titles`, responsive down to about 380px (scenes may simplify to a list on narrow screens), component CSS in its own prefixed file.

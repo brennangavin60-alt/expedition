@@ -7,6 +7,9 @@ import * as elections from './elections';
 import * as media from './media';
 import * as world from './world';
 import * as meta from './meta';
+import * as art from './art';
+
+export { artFiles } from './art';
 
 export type Handler = (body: any) => Promise<unknown>;
 export type RouteFn = (path: string, handler: Handler) => void;
@@ -26,6 +29,6 @@ export function extRoutes(): Router {
       }
     });
   };
-  for (const m of [economy, parliament, people, elections, media, world, meta]) m.register(route);
+  for (const m of [economy, parliament, people, elections, media, world, meta, art]) m.register(route);
   return r;
 }
