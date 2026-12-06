@@ -4,7 +4,7 @@ import { api, withFallback } from '../../game/api';
 import { getGame, update } from '../../game/store';
 import { adjustApproval, registerSystem } from '../../game/systems';
 import { clamp, round } from '../../engine/rng';
-import { flipFlopLines, positionOf, recordVsRhetoric, type Pos } from './compass';
+import { flipFlopLines, positionOf, recordVsRhetoric, type Pos } from './compass-model';
 import { checkPledge, ensureTargets, isSettled } from './pledges';
 import { elSys } from './state';
 

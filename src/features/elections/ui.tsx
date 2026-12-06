@@ -1,7 +1,7 @@
 import { registerNav, registerScreen, registerSlot } from '../../ui/slots';
 import { CampaignScreen } from './CampaignScreen';
 import { PromisePanel, PromisesScreen } from './PromisesScreen';
-import { Compass } from './Compass';
+import { Compass } from './Compass.tsx';
 import { Panel } from '../../ui/kit';
 import { useGame } from '../../game/store';
 import './elections.css';

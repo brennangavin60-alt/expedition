@@ -4,7 +4,7 @@ import type { GameState } from '../../game/state';
 import { go, useGame } from '../../game/store';
 import { Bar } from '../../ui/charts';
 import { Button, Empty, Panel, Tag } from '../../ui/kit';
-import { Compass } from './Compass';
+import { Compass } from './Compass.tsx';
 import { signedBn } from './ManifestoTab';
 import { readEl } from './state';
 

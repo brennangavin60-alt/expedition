@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { GameState } from '../../game/state';
-import { positionOf, recordVsRhetoric } from './compass';
+import { positionOf, recordVsRhetoric } from './compass-model';
 
 const SIZE = 280;
 const PAD = 22;
