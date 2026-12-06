@@ -107,6 +107,7 @@ export function SettingsScreen() {
               hint="Quiet tones for signing a law, a vote result and the next year. Generated in the browser, no audio files."
             />
             <Toggle label="Keyboard shortcuts" checked={s.shortcuts} onChange={(v) => s.set({ shortcuts: v })} hint="Press ? in a game to see them." />
+            <Toggle label="Fast mode" checked={s.fast} onChange={(v) => s.set({ fast: v })} hint="Cuts straight to scenes and plays votes quickly. Moving pictures also calm down when your system asks for reduced motion." />
             <div className="row wrap" style={{ marginTop: 10 }}>
               <Button size="sm" onClick={openShortcuts}>
                 Show shortcuts
