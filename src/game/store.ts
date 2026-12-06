@@ -8,11 +8,40 @@ import { ensureDefaults } from './systems';
  * cannot fill in, and add a step to migrateSave().
  *  1: original release
  *  2: extensions (capital, cabinet, markets, causes, feature scratch space)
+ *  3: meta (tutorial, daily challenge, achievements by id, memoir); feature state lives in sys.*
+ *
+ * Each step upgrades a game from version N-1 to N. Missing fields are filled by ensureDefaults()
+ * (every system's init), so steps only need to rename or reshape data that already exists.
  */
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
-export function migrateSave<T extends { game?: GameState | null }>(persisted: T): T {
-  if (persisted?.game) ensureDefaults(persisted.game);
+const MIGRATIONS: Record<number, (g: GameState) => void> = {
+  2: (g) => {
+    g.counters ??= {};
+    g.sys ??= {};
+  },
+  3: (g) => {
+    g.tutorial ??= { done: true, step: 0 };
+    // games started before the tutorial existed have already played their first turn
+    if (g.history && g.history.length > 1) g.tutorial.done = true;
+    if (g.legacy && typeof g.legacy !== 'object') g.legacy = undefined;
+  },
+};
+
+/** Upgrades a game from any older save version, then fills in defaults. Never throws for a readable game. */
+export function migrateGame(game: GameState, from = 1): GameState {
+  for (let v = from + 1; v <= SAVE_VERSION; v++) {
+    try {
+      MIGRATIONS[v]?.(game);
+    } catch (e) {
+      console.warn(`[save] migration to v${v} failed`, e);
+    }
+  }
+  return ensureDefaults(game);
+}
+
+export function migrateSave<T extends { game?: GameState | null }>(persisted: T, from = 1): T {
+  if (persisted?.game) persisted.game = migrateGame(persisted.game, from);
   return persisted;
 }
 
@@ -59,7 +88,7 @@ export const useStore = create<Store>()(
       partialize: (s) => ({ game: s.game, theme: s.theme }),
       version: SAVE_VERSION,
       // every older save is upgraded by filling missing fields with defaults; nothing is dropped
-      migrate: (persisted) => migrateSave(persisted as { game?: GameState | null; theme?: 'dark' | 'light' }),
+      migrate: (persisted, version) => migrateSave(persisted as { game?: GameState | null; theme?: 'dark' | 'light' }, version),
       onRehydrateStorage: () => (s) => {
         if (s?.game) ensureDefaults(s.game);
       },
