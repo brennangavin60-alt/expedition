@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
 import { INDICATOR_META } from '../../../shared/types';
-import { electionDue, prepareGeneralElection, runConfidenceVote, runLeadershipContest, type ConfidenceResult, type ContestResult } from '../../game/flow';
+import { electionDue, prepareGeneralElection, runConfidenceVote, runLeadershipContest } from '../../game/flow';
 import { beginNextYear, coalitionPartners, loadEvents, pipelineAhead } from '../../game/gov';
 import { fmtMoney, governingSeats, majorityNeeded, oppositionLeader, playerParty, rivals } from '../../game/selectors';
 import { go, update, useGame, useStore } from '../../game/store';
 import { startInterview, startQuestions } from '../../game/conv';
 import { fiscalPicture, pctToBn } from '../../engine/economy';
-import { Button, Empty, Modal, Panel, Spinner, Tag } from '../../ui/kit';
+import { Button, Delta, Empty, Panel, Skeleton, Tag } from '../../ui/kit';
+import { WhyButton, WhyProvider } from '../../ui/why';
 import { Icon } from '../../ui/Icon';
-import { ContestModal } from '../career/ContestModal';
+import { ConfidenceModal, ContestModal } from '../career/ContestModal';
 import { ChartPanel, GroupApproval, IndicatorGrid, StepTrail, recurringPct } from './govParts';
 import { Slot } from '../../ui/slots';
 
@@ -16,8 +17,6 @@ export function BriefingScreen() {
   const g = useGame();
   const busy = useStore((s) => s.busy);
   const [loadingEvents, setLoadingEvents] = useState(false);
-  const [confidence, setConfidence] = useState<ConfidenceResult | null>(null);
-  const [contest, setContest] = useState<ContestResult | null>(null);
   const t = g.country.titles;
   const events = g.events.filter((e) => e.year === g.year);
   const due = electionDue(g);
@@ -36,7 +35,9 @@ export function BriefingScreen() {
   const pp = playerParty(g);
   const seats = governingSeats(g);
   const majority = majorityNeeded(g);
-  const unresolved = events.filter((e) => !g.draft.responses[e.id]).length;
+  const lastRec = g.history[g.history.length - 1];
+  const prevRec = g.history[g.history.length - 2];
+  const unresolved = events.filter((e) => !(g.draft.responses[e.id]?.choiceId || g.draft.responses[e.id]?.text)).length;
 
   return (
     <div className="page">
@@ -53,6 +54,21 @@ export function BriefingScreen() {
         </div>
         <StepTrail step={g.gov.step} />
       </div>
+
+      {g.gov.step === 'briefing' && !pending && (
+        <div className="gv-callout is-accent">
+          <Icon name="edit" />
+          <div className="grow">
+            <strong>Your move.</strong>{' '}
+            <span className="muted">
+              {events.length ? `${events.length - unresolved} of ${events.length} event${events.length === 1 ? '' : 's'} answered. Answer them below or on the next screen, then set the budget.` : 'A quiet night. Set the budget and decide.'}
+            </span>
+          </div>
+          <Button variant="primary" size="lg" iconRight="chevron" onClick={() => go('decisions')}>
+            Make decisions
+          </Button>
+        </div>
+      )}
 
       {g.gov.step === 'results' && (
         <div className="gv-callout">
@@ -80,7 +96,7 @@ export function BriefingScreen() {
                   {opp?.name ?? 'The opposition'} has tabled a motion of no confidence in the government. The vote is today. You hold {seats} of {g.country.seats} seats with your partners.
                 </span>
               </div>
-              <Button variant="primary" onClick={() => setConfidence(runConfidenceVote())}>
+              <Button variant="primary" onClick={() => runConfidenceVote()}>
                 Face the vote
               </Button>
             </div>
@@ -94,7 +110,7 @@ export function BriefingScreen() {
                   {rivals(g).sort((a, b) => b.ambition - a.ambition)[0]?.name ?? 'A senior colleague'} has gathered the signatures to challenge you for the leadership of {pp.name}.
                 </span>
               </div>
-              <Button variant="primary" onClick={() => setContest(runLeadershipContest('defence'))}>
+              <Button variant="primary" onClick={() => runLeadershipContest('defence')}>
                 Fight the challenge
               </Button>
             </div>
@@ -129,8 +145,10 @@ export function BriefingScreen() {
             }
           >
             {loadingEvents && !events.length ? (
-              <div className="row muted">
-                <Spinner /> Officials are compiling overnight developments…
+              <div className="col" style={{ gap: 12 }} aria-label="Officials are compiling overnight developments">
+                <Skeleton w="30%" h={14} />
+                <Skeleton w="60%" h={18} />
+                <Skeleton lines={2} />
               </div>
             ) : due ? (
               <Empty>Government business is suspended until the election.</Empty>
@@ -142,7 +160,7 @@ export function BriefingScreen() {
                   <article key={e.id} className="gv-event">
                     <div className="row">
                       <Tag tone={e.severity === 'crisis' ? 'neg' : e.severity === 'major' ? 'accent' : 'neutral'}>{e.severity}</Tag>
-                      {g.draft.responses[e.id] && <Tag tone="pos">Response drafted</Tag>}
+                      {(g.draft.responses[e.id]?.choiceId || g.draft.responses[e.id]?.text) && <Tag tone="pos">Response chosen</Tag>}
                     </div>
                     <h3>{e.title}</h3>
                     <p className="muted">{e.description}</p>
@@ -155,6 +173,20 @@ export function BriefingScreen() {
                             {v}
                           </span>
                         ))}
+                      </div>
+                    )}
+                    {g.gov.step === 'briefing' && e.choices.length > 0 && (
+                      <div className="gv-choices" role="group" aria-label={`Respond to ${e.title}`}>
+                        {e.choices.map((c) => {
+                          const r = g.draft.responses[e.id];
+                          const on = r?.choiceId === c.id && !r?.text;
+                          return (
+                            <button key={c.id} type="button" className={`choice ${on ? 'is-selected' : ''}`} aria-pressed={on} onClick={() => update((s) => void (s.draft.responses[e.id] = on ? {} : { choiceId: c.id }))}>
+                              <strong>{c.label}</strong>
+                              <span className="muted">{c.detail}</span>
+                            </button>
+                          );
+                        })}
                       </div>
                     )}
                   </article>
@@ -203,9 +235,17 @@ export function BriefingScreen() {
 
         <div className="col" style={{ gap: 'var(--gap)' }}>
           <Slot name="briefing.side" g={g} />
-          <Panel eyebrow={`Overall ${g.approval.toFixed(0)}%`} title="Approval by group">
-            <GroupApproval g={g} />
-          </Panel>
+          <WhyProvider>
+            <Panel eyebrow={`Overall ${g.approval.toFixed(0)}%`} title="Approval by group">
+              {lastRec?.causes?.approval?.length ? (
+                <WhyButton k="approval" year={lastRec.year} causes={lastRec.causes} from={prevRec?.approval ?? g.approval} to={g.approval} className="gv-why-row">
+                  <span className="muted">Change last year</span>
+                  <Delta value={g.approval - (prevRec?.approval ?? g.approval)} decimals={1} suffix=" pts" />
+                </WhyButton>
+              ) : null}
+              <GroupApproval g={g} />
+            </Panel>
+          </WhyProvider>
 
           <Panel eyebrow="Public finances, % of GDP" title="The books">
             <div className="col gv-books">
@@ -295,41 +335,8 @@ export function BriefingScreen() {
         </div>
       </div>
 
-      <Modal
-        open={!!confidence}
-        onClose={() => setConfidence(null)}
-        title="Motion of no confidence"
-        footer={
-          <Button
-            variant="primary"
-            onClick={() => {
-              const lost = confidence && !confidence.survived;
-              setConfidence(null);
-              if (lost) prepareGeneralElection();
-            }}
-          >
-            {confidence?.survived ? 'Back to work' : 'To the election'}
-          </Button>
-        }
-      >
-        {confidence && (
-          <div className="col" style={{ gap: 12 }}>
-            <div className="gv-vote">
-              <div>
-                <div className="eyebrow">For the government</div>
-                <div className="num gv-big pos">{confidence.yes}</div>
-              </div>
-              <div>
-                <div className="eyebrow">Against</div>
-                <div className="num gv-big neg">{confidence.no}</div>
-              </div>
-            </div>
-            <p>{confidence.detail}</p>
-            {!confidence.survived && <p className="muted">The government has fallen. A general election has been called.</p>}
-          </div>
-        )}
-      </Modal>
-      <ContestModal result={contest} onClose={() => setContest(null)} />
+      <ConfidenceModal />
+      <ContestModal />
     </div>
   );
 }
