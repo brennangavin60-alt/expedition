@@ -2,6 +2,8 @@ import path from 'node:path';
 import fs from 'node:fs';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { aiRoutes } from './routes';
+import { extRoutes } from './ext';
+import { stats } from './ai';
 
 const app = express();
 app.set('trust proxy', true);
@@ -36,8 +38,11 @@ setInterval(() => {
 }, 10 * 60_000).unref();
 
 app.get('/api/health', (_req, res) => {
-  res.json({ ok: true, ai: Boolean(process.env.OPENAI_API_KEY) });
+  // never echo the key or any part of it; only whether one is configured
+  res.json({ ok: true, ai: Boolean(process.env.OPENAI_API_KEY), stats });
 });
+// feature routes live in server/ext/*, one file per feature, mounted under /api/ext
+app.use('/api/ext', rateLimit, extRoutes());
 app.use('/api', rateLimit, aiRoutes());
 
 const dist = path.resolve(process.cwd(), 'dist');

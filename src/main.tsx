@@ -13,6 +13,7 @@ import '@fontsource/playfair-display/900.css';
 import './styles/base.css';
 import './styles/ui.css';
 import './styles/layout.css';
+import './features';
 import { App } from './App';
 
 createRoot(document.getElementById('root')!).render(

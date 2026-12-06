@@ -8,6 +8,9 @@ import { aiContext, charBrief, governingSeats, majorityNeeded, oppositionLeader,
 import type { GameState, Preflight, YearResults } from './state';
 import { getGame, update } from './store';
 import { addNews, remember } from './common';
+import { approvalCauses, indicatorCauses, type Labelled } from './causes';
+import { newYearCtx, runAfterSign, runNewYear, runPost, runPre } from './systems';
+import type { CauseKind } from '../../shared/types';
 
 // ------------------------------------------------------------------ events
 
@@ -363,7 +366,9 @@ export async function signIntoLaw(): Promise<void> {
     };
   }
   applyYear(analysis, decisions, defeated);
-  void loadFlavour();
+  // front pages, social feed and every system's AI follow-ups run in parallel, after the numbers are on screen
+  const results = getGame().gov.lastResults;
+  void Promise.all([loadFlavour(), ...(results ? runAfterSign(results) : [])]);
 }
 
 function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: boolean) {
@@ -409,32 +414,52 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
 
     // 2. realise this year's pipeline
     const effects: Partial<Indicators> = {};
+    const pieces: Labelled[] = [];
     for (const p of s.pipeline) {
       if (p.landsYear === year && p.realised === undefined) {
         p.realised = realiseEffect(p, s.seed);
         effects[p.indicator] = (effects[p.indicator] ?? 0) + p.realised;
+        const fromYear = s.decisions.find((d) => d.id === p.decisionId)?.year ?? year;
+        pieces.push({ label: p.summary, indicator: p.indicator, value: p.realised, kind: fromYear < year ? 'delayed' : 'decision', fromYear });
       }
     }
     // 3. event shocks
     const shocks: Partial<Indicators> = {};
     for (const ev of s.events.filter((e) => e.year === year)) {
-      for (const [k, v] of Object.entries(ev.shock ?? {})) shocks[k as IndicatorKey] = (shocks[k as IndicatorKey] ?? 0) + (v as number);
+      for (const [k, v] of Object.entries(ev.shock ?? {})) {
+        shocks[k as IndicatorKey] = (shocks[k as IndicatorKey] ?? 0) + (v as number);
+        pieces.push({ label: ev.title, indicator: k as IndicatorKey, value: v as number, kind: 'event' });
+      }
       const resp = s.draft.responses[ev.id];
       ev.resolved = resp ? { choice: resp.choiceId ?? 'custom', text: resp.text || ev.choices.find((c) => c.id === resp.choiceId)?.label || '' } : { choice: 'none', text: 'No response' };
       if (!resp) notes.push(`You did not respond to "${ev.title}". Silence was noticed.`);
     }
 
+    // 3b. other systems (markets, cabinet, delivery…) add labelled effects
+    const ctx = newYearCtx('player', s, { before, prevBudget, budget, reviews, defeated });
+    runPre(s, ctx);
+    for (const [k, v] of Object.entries(ctx.effects)) effects[k as IndicatorKey] = (effects[k as IndicatorKey] ?? 0) + (v as number);
+    for (const [k, v] of Object.entries(ctx.shocks)) shocks[k as IndicatorKey] = (shocks[k as IndicatorKey] ?? 0) + (v as number);
+    pieces.push(...ctx.sources);
+
     // 4. macro step
     const recurring = s.gov.recurring.reduce((t, r) => t + r.pct, 0);
-    const after = stepYear({ country: s.country, prev: before, prevBudget, budget, prevRecurringPct: prevRecurring, recurringPct: recurring, effects, shocks, seed: s.seed, year });
+    const stepInput = { country: s.country, prev: before, prevBudget, budget, prevRecurringPct: prevRecurring, recurringPct: recurring, effects, shocks, seed: s.seed, year };
+    const after = stepYear(stepInput);
+    const causes = indicatorCauses(stepInput, after, pieces);
     s.indicators = after;
     s.budget = budget;
+    ctx.after = after;
 
     // 5. approval
     const decisionDeltas: Partial<Record<GroupKey, number>> = {};
     for (const r of reviews) for (const ga of r.group_approval) decisionDeltas[ga.group] = (decisionDeltas[ga.group] ?? 0) + ga.delta;
+    for (const [k, v] of Object.entries(ctx.groupDeltas)) decisionDeltas[k as GroupKey] = (decisionDeltas[k as GroupKey] ?? 0) + (v as number);
     const unanswered = s.events.filter((e) => e.year === year && e.resolved?.choice === 'none').length;
-    let scandalHit = unanswered * 1.5;
+    const flatHits: { label: string; value: number; kind: CauseKind }[] = [];
+    if (unanswered) flatHits.push({ label: 'Events you did not respond to', value: unanswered * 1.5, kind: 'event' });
+    for (const x of ctx.scandalSources) flatHits.push({ ...x, kind: 'system' });
+    let scandalHit = unanswered * 1.5 + ctx.scandalHit;
     let scandal: Scandal | undefined;
     if (a.leak && reviews[a.leak.decision_index]) {
       const rng = makeRng(s.seed, `leak-${year}`);
@@ -442,15 +467,20 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
         scandal = { id: uid('sc'), year, title: a.leak.title, story: a.leak.story, severity: clamp(Math.round(a.leak.severity), 1, 3), fromDecision: reviews[a.leak.decision_index].summary };
         s.scandals.push(scandal);
         scandalHit += scandal.severity * 1.5;
+        flatHits.push({ label: `Leak: ${scandal.title}`, value: scandal.severity * 1.5, kind: 'event' });
         s.player.ratings.trust = clamp(s.player.ratings.trust - scandal.severity * 2, 5, 95);
         s.timeline.push({ t: s.t, label: String(year), title: scandal.title, detail: scandal.story, kind: 'scandal' });
       }
     }
     // unanswered corruption scandals and defeats hurt more
     const corruption = s.events.find((e) => e.year === year && e.kind === 'corruption_scandal');
-    if (corruption && corruption.resolved?.choice === 'c2') scandalHit += 2;
+    if (corruption && corruption.resolved?.choice === 'c2') {
+      scandalHit += 2;
+      flatHits.push({ label: 'Backing a minister accused of corruption', value: 2, kind: 'event' });
+    }
     if (defeated) {
       scandalHit += 3;
+      flatHits.push({ label: 'Budget defeated in parliament', value: 3, kind: 'politics' });
       s.player.ratings.competence = clamp(s.player.ratings.competence - 5, 5, 95);
       notes.push('Your budget was defeated in parliament. Last year\'s budget rolls over and the opposition smells blood.');
       s.gov.confidenceDue = true;
@@ -459,6 +489,7 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
     const pp = playerParty(s);
     s.groups = updateGroups({ prev: s.groups, decisionDeltas, mood, party: pp, ratings: s.player.ratings, lean: s.country.publicLean * 0.3, yearsInPower: s.gov.yearsInPower, scandal: scandalHit });
     s.approval = overallApproval(s.groups);
+    const approvalAfterUpdate = s.approval;
     for (const r of s.country.regions) s.regions[r.id] = regionApproval(r, s.groups, pp);
 
     // 6. personal ratings drift with results
@@ -486,6 +517,22 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
     s.gov.partyUnity = clamp(s.gov.partyUnity + (s.approval - 40) * 0.25 - (s.gov.preflight?.vote.rebels ?? 0) * 0.3, 5, 95);
     for (const c of rivals(s)) c.ambition = clamp(c.ambition + (s.approval < 35 ? 6 : -2), 0, 100);
 
+    // 8b. other systems react to the year's outcome
+    runPost(s, ctx);
+    notes.push(...ctx.notes);
+    causes.approval = approvalCauses({
+      approvalBefore,
+      approvalAfterUpdate,
+      approvalFinal: s.approval,
+      decisions: [
+        ...reviews.map((r) => ({ label: r.summary, kind: 'decision' as const, deltas: Object.fromEntries(r.group_approval.map((x) => [x.group, x.delta])) })),
+        ...ctx.approvalSources.map((x) => ({ label: x.label, kind: 'system' as const, deltas: x.deltas })),
+      ],
+      mood,
+      flat: flatHits,
+      post: [...(broken.length ? [{ label: `Broken promise${broken.length > 1 ? 's' : ''}`, value: -1.5 * broken.length, kind: 'politics' as const }] : []), ...ctx.postApproval.map((x) => ({ ...x, kind: 'system' as const }))],
+    });
+
     // 9. memories
     for (const m of a.memory_notes) remember(s, m.character_id, `${year}: ${m.note}`);
     const opp = oppositionLeader(s);
@@ -495,7 +542,7 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
     s.momentum = Object.fromEntries(Object.entries(s.momentum).map(([k, v]) => [k, round(v * 0.6, 3)]));
     const shares = normaliseShares(rawShares(pollContext(s)));
     s.polls.push({ label: String(year), t: s.t, shares, approval: s.approval });
-    s.history.push({ year, indicators: { ...after }, approval: s.approval, groups: { ...s.groups }, polls: shares, ratings: { ...s.player.ratings }, inPower: true });
+    s.history.push({ year, indicators: { ...after }, approval: s.approval, groups: { ...s.groups }, polls: shares, ratings: { ...s.player.ratings }, inPower: true, causes });
     s.memberSupportHistory.push({ t: s.t, members: s.career.memberSupport, mps: s.career.mpSupport });
     s.career.memberSupport = clamp(round(s.career.memberSupport + (s.approval - 40) * 0.2, 1), 5, 95);
     s.career.mpSupport = clamp(round(s.career.mpSupport + (s.approval - 40) * 0.25 + (s.gov.partyUnity - 50) * 0.05, 1), 5, 95);
@@ -533,6 +580,7 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
       scandal,
       brokenPledges: broken,
       notes,
+      causes,
     };
     s.gov.lastResults = results;
     s.gov.yearsInPower += 1;
@@ -610,6 +658,7 @@ export function beginNextYear() {
     s.gov.preflight = undefined;
     s.gov.step = 'briefing';
     s.screen = 'briefing';
+    runNewYear(s);
   });
 }
 

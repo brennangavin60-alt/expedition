@@ -10,6 +10,7 @@ import { aiContext, currentShares, headOfGovernment, isLeader, latestPoll, leade
 import type { GameState } from './state';
 import { getGame, update } from './store';
 import { officeTitle } from './world';
+import { runElection } from './systems';
 
 // ------------------------------------------------------------------ general elections
 
@@ -141,6 +142,7 @@ export function concludeGeneralElection(choice?: { partners: string[] }) {
       won: playerGoverns || !!r.playerWonSeat,
     });
     addNews(s, 'Election', outcome, playerGoverns ? 'good' : 'bad');
+    runElection(s, r);
     s.pendingElection = undefined;
     // refresh polls after the election to the actual result
     s.polls.push({ label: `${s.year} result`, t: s.t, shares: { ...r.shares }, approval: s.approval });
