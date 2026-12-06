@@ -194,40 +194,79 @@ export function playerCoalitionOptions(s: GameState, seats: Record<string, numbe
 
 // ------------------------------------------------------------------ confidence votes
 
-export interface ConfidenceResult {
-  yes: number;
-  no: number;
-  survived: boolean;
-  detail: string;
-}
+export type { ConfidenceResult, ContestCandidate, ContestResult } from './coreState';
 
+/**
+ * A motion of no confidence. The result is kept in the save (core(s).confidence) until the player has seen it,
+ * and it changes things: a comfortable win rallies the party, a narrow one leaves the partners restless,
+ * and a defeat sends the country to the polls with the party looking for someone to blame.
+ */
 export function runConfidenceVote(): ConfidenceResult {
   const s = getGame();
   const rng = makeRng(s.seed, `confidence-${s.t}`);
   const own = s.gov.seats[s.playerPartyId] ?? 0;
   const rebels = Math.round(own * clamp((45 - s.gov.partyUnity) / 200 + (30 - s.approval) / 300, 0, 0.15));
+  const blocs: ConfidenceResult['blocs'] = [{ label: playerParty(s).name, seats: own, yes: own - rebels, note: rebels ? `${rebels} rebel${rebels === 1 ? '' : 's'} stayed away or voted against` : 'United' }];
   let yes = own - rebels;
-  for (const id of s.gov.governing) if (id !== s.playerPartyId) yes += s.gov.coalitionStability > 30 ? s.gov.seats[id] ?? 0 : Math.round((s.gov.seats[id] ?? 0) * 0.3);
+  for (const id of s.gov.governing) {
+    if (id === s.playerPartyId) continue;
+    const seats = s.gov.seats[id] ?? 0;
+    const y = s.gov.coalitionStability > 30 ? seats : Math.round(seats * 0.3);
+    yes += y;
+    blocs.push({ label: partyById(s, id)?.name ?? id, seats, yes: y, note: y < seats ? 'Partner in revolt' : 'Coalition partner' });
+  }
   // independents and small parties split
   const ind = s.gov.seats['independents'] ?? 0;
-  yes += Math.round(ind * clamp(0.35 + (s.approval - 30) / 100 + rng.normal(0.08), 0, 1));
+  const indYes = Math.round(ind * clamp(0.35 + (s.approval - 30) / 100 + rng.normal(0.08), 0, 1));
+  if (ind) blocs.push({ label: 'Independents', seats: ind, yes: indYes, note: `${indYes} of ${ind} backed the government` });
+  yes += indYes;
   const total = s.country.seats;
   const no = total - yes - Math.round(total * 0.01);
   const survived = yes > no;
-  const res = { yes, no, survived, detail: survived ? `The government survived by ${yes - no} votes.` : `The government fell by ${no - yes} votes.` };
+  const margin = Math.abs(yes - no) / total;
+  const narrow = survived && margin < 0.04;
+  const consequences: string[] = [];
+  const res: ConfidenceResult = { yes, no, survived, detail: survived ? `The government survived by ${yes - no} vote${yes - no === 1 ? '' : 's'}.` : `The government fell by ${no - yes} vote${no - yes === 1 ? '' : 's'}.`, blocs, consequences };
   update((g) => {
     g.gov.confidenceDue = false;
+    const was = g.gov.partyUnity;
+    const wasApproval = g.approval;
     g.timeline.push({ t: g.t, label: tickLabel(g), title: survived ? 'Survived a motion of no confidence' : 'Lost a motion of no confidence', detail: res.detail, kind: 'contest', won: survived });
-    if (survived) {
+    if (survived && !narrow) {
       g.gov.partyUnity = clamp(g.gov.partyUnity + 8, 0, 100);
       g.approval = round(g.approval + 1, 1);
+      addCapital(g, 3, 'Won a confidence vote comfortably');
+      consequences.push('The party rallies. Unity up 8 points.', 'Approval up 1 point as the opposition looks like it overreached.', 'Political capital up 3.');
       addNews(g, g.country.titles.legislatureShort, res.detail, 'good');
+    } else if (survived) {
+      g.gov.partyUnity = clamp(g.gov.partyUnity + 2, 0, 100);
+      if (g.gov.governing.length > 1) g.gov.coalitionStability = clamp(g.gov.coalitionStability - 6, 0, 100);
+      for (const c of rivals(g)) c.ambition = clamp(c.ambition + 6, 0, 100);
+      consequences.push('A survival, but only just. Unity up 2 points.', 'Rivals in the party noted how close it was. Their ambition is up.');
+      if (g.gov.governing.length > 1) consequences.push('Coalition partners are unsettled. Stability down 6 points.');
+      addNews(g, g.country.titles.legislatureShort, `${res.detail} The margin was uncomfortably thin.`, 'neutral');
     } else {
-      addNews(g, g.country.titles.legislatureShort, `${res.detail} An election has been called.`, 'bad');
       g.gov.nextElectionYear = g.year;
+      g.gov.partyUnity = clamp(g.gov.partyUnity - 10, 0, 100);
+      g.approval = round(g.approval - 2, 1);
+      for (const c of rivals(g)) c.ambition = clamp(c.ambition + 12, 0, 100);
+      g.career.mpSupport = clamp(g.career.mpSupport - 12, 0, 100);
+      consequences.push('The government has fallen and the legislature is dissolved. A general election follows.', 'Approval down 2 points. Unity down 10.', `Support among your own ${g.country.titles.member}s down 12 points. Rivals are already counting.`);
+      addNews(g, g.country.titles.legislatureShort, `${res.detail} An election has been called.`, 'bad');
     }
+    consequences.unshift(`Approval ${wasApproval.toFixed(1)}% to ${g.approval.toFixed(1)}%. Party unity ${Math.round(was)} to ${Math.round(g.gov.partyUnity)}.`);
+    core(g).confidence = res;
   });
   return res;
+}
+
+/** The player has seen the result: clear it and, after a defeat, go to the country. */
+export function acknowledgeConfidence() {
+  const lost = !!core(getGame()).confidence && !core(getGame()).confidence!.survived;
+  update((g) => {
+    delete core(g).confidence;
+  });
+  if (lost) prepareGeneralElection();
 }
 
 // ------------------------------------------------------------------ leadership contests
