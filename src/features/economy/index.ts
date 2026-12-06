@@ -1,2 +1,6 @@
 // Economy depth: markets, budget breakdown, long-term outlook, league table.
-export {};
+import './ageing';
+import './markets';
+
+// UI imports stylesheets, which headless scripts (tsx) cannot load.
+if (typeof document !== 'undefined') await import('./ui');

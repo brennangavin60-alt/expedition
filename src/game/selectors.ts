@@ -111,7 +111,7 @@ export function aiContext(s: GameState) {
     },
     parties: s.parties.map((p) => ({ id: p.id, name: p.name, econ: p.econ, social: p.social, poll: shares[p.id], seats: s.gov.seats[p.id] ?? 0, governing: s.gov.governing.includes(p.id) })),
     groups: s.groups,
-    pledges: s.gov.pledges.filter((p) => p.status === 'open').map((p) => p.text),
+    pledges: s.gov.pledges.filter((p) => (p.status === 'open' || p.status === 'in_progress')).map((p) => p.text),
     recent_decisions: s.decisions.slice(-6).map((d) => `${d.year}: ${d.summary}`),
     scandals: s.scandals.slice(-3).map((x) => `${x.year}: ${x.title}`),
     difficulty: s.difficulty,
