@@ -131,7 +131,9 @@ export function stepYear(inp: StepInput): Indicators {
 
   const dVat = budget.taxes.vat - prevBudget.taxes.vat;
   const anchor = prev.inflation > 10 ? prev.inflation * 0.6 : 2;
-  const inflation = 0.55 * prev.inflation + 0.45 * anchor + 0.25 * gap + 0.3 * dVat + e('inflation') + rng.normal(0.25);
+  // a tight labour market and strong demand push prices up, so overspending at full employment shows up as inflation
+  const overheating = 0.4 * Math.max(0, uStar - unemployment - 0.8);
+  const inflation = 0.55 * prev.inflation + 0.45 * anchor + 0.3 * gap + overheating + 0.3 * dVat + e('inflation') + rng.normal(0.25);
 
   const housingPush = spendDelta(country.budget, budget, 'housing');
   const houseTarget = 3 - 2.5 * housingPush;

@@ -183,7 +183,7 @@ export function ensureCabinet(s: GameState) {
     if (!pool.length) break;
     const countFac = (id?: string) => s.cabinet.filter((m) => m.factionId === id).length + picked.filter((x) => x.factionId === id).length;
     const scored = pool
-      .map((c) => ({ c, v: profile(s, c).competence * 0.55 + loyaltyOf(c) * 0.3 + (c.role === 'rival' && c.ambition > 70 ? 8 : 0) - countFac(c.factionId) * 9 + (p.key === 'finance' ? profile(s, c).competence * 0.15 : 0) }))
+      .map((c) => ({ c, v: profile(s, c).competence * 0.55 + loyaltyOf(c) * 0.3 + (c.role === 'rival' && c.ambition > 70 ? 8 : 0) - countFac(c.factionId) * 9 + (p.key === 'finance' ? profile(s, c).competence * 0.15 - (profile(s, c).weakness === 'Weak on the numbers' ? 20 : 0) : 0) }))
       .sort((a, b) => b.v - a.v || a.c.id.localeCompare(b.c.id));
     const best = scored[0].c;
     picked.push(best);
@@ -372,7 +372,7 @@ export function independentBloc(s: GameState): Set<string> {
   const total = s.country.seats;
   const ids = new Set<string>();
   const known = new Set(s.parties.map((p) => p.id));
-  for (const id of Object.keys(s.gov.seats)) if (!known.has(id) || id === 'independents') ids.add(id);
+  for (const id of Object.keys(s.gov.seats)) if ((!known.has(id) || id === 'independents') && !s.gov.governing.includes(id)) ids.add(id);
   if (ids.size === 0) {
     let acc = 0;
     const small = s.parties
