@@ -28,7 +28,6 @@ import {
   type ActionResult,
   type PostOutcome,
 } from '../../game/career';
-import type { ContestResult } from '../../game/flow';
 import { latestPoll, leaderOf, playerParty, tickLabel } from '../../game/selectors';
 import type { GameState } from '../../game/state';
 import { go, useGame, useStore } from '../../game/store';
@@ -47,7 +46,6 @@ export function CareerScreen() {
   const busy = useStore((s) => s.busy);
   const [panel, setPanel] = useState<PanelId>(null);
   const [result, setResult] = useState<ActionResult | null>(null);
-  const [contest, setContest] = useState<ContestResult | null>(null);
   const [confirm, setConfirm] = useState<'end' | 'challenge' | null>(null);
 
   const pp = playerParty(g);
@@ -253,7 +251,7 @@ export function CareerScreen() {
               variant="danger"
               onClick={() => {
                 setConfirm(null);
-                setContest(challengeLeader());
+                challengeLeader();
               }}
             >
               Launch the challenge
@@ -279,7 +277,7 @@ export function CareerScreen() {
         </div>
       </Modal>
 
-      <ContestModal result={contest} onClose={() => setContest(null)} />
+      <ContestModal />
     </div>
   );
 }
