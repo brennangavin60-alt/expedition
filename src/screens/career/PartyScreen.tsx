@@ -8,7 +8,6 @@ import {
   leaderPurpose,
   meetCharacter,
 } from '../../game/career';
-import type { ContestResult } from '../../game/flow';
 import { pollX } from '../../game/polls';
 import { latestPoll, leaderOf, playerParty, rivals, tickLabel } from '../../game/selectors';
 import type { GameState } from '../../game/state';
@@ -28,7 +27,6 @@ const relWord = (v: number) => (v >= 40 ? 'Close' : v >= 15 ? 'Warm' : v > -15 ?
 export function PartyScreen() {
   const g = useGame();
   const pp = playerParty(g);
-  const [contest, setContest] = useState<ContestResult | null>(null);
   const [confirm, setConfirm] = useState(false);
   const leader = leaderOf(g, g.playerPartyId);
   const isLeader = g.rung === 'leader' || g.rung === 'head';
@@ -85,7 +83,7 @@ export function PartyScreen() {
 
         <div className="col" style={{ gap: 'var(--gap)', minWidth: 0 }}>
           {!isLeader && leader && <LeaderCard g={g} c={leader} />}
-          <LeadershipPanel g={g} isLeader={isLeader} onChallenge={() => setConfirm(true)} onDefend={() => setContest(defendLeadership())} />
+          <LeadershipPanel g={g} isLeader={isLeader} onChallenge={() => setConfirm(true)} onDefend={() => defendLeadership()} />
         </div>
       </div>
 
@@ -102,7 +100,7 @@ export function PartyScreen() {
               variant="danger"
               onClick={() => {
                 setConfirm(false);
-                setContest(challengeLeader());
+                challengeLeader();
               }}
             >
               Launch the challenge
@@ -121,7 +119,7 @@ export function PartyScreen() {
         </div>
       </Modal>
 
-      <ContestModal result={contest} onClose={() => setContest(null)} />
+      <ContestModal />
     </div>
   );
 }
