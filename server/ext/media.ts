@@ -18,7 +18,8 @@ Scoring (0 to 100):
 Reaction:
 - groups: for each group in "watching" plus any group the speech names, delta -5 to 5 for how that group feels afterwards, and why in under 12 words. A group is not pleased just because it was named.
 - press: 3 quotes, each from a different outlet in "outlets", using outlet_id exactly. 1 or 2 sentences each, in that outlet's house style and slant. The outlet's relationship with the player (-100 hostile to 100 friendly) colours the tone, but a friendly outlet still does not gush and a hostile one stays factual. tone is warm, neutral or hostile for that quote.
-- opposition: one or two sentences from the opposition leader, combative and specific, quoting or paraphrasing something the player actually said or left out.
+- opposition: one or two sentences in the opposition leader's own words, first person, as a direct quote ("I", "we", "your"). Never write "X said" or "X will say". Combative and specific: quote or paraphrase something the player actually said or left out. Refer to the player by office, not by he or she.
+- Press quotes are in the outlet's own voice; they may name the player by office. Never use "he" or "she" for the player.
 - social: 3 short posts from ordinary people (different ages, jobs, places), reacting to what was said.
 - citizen: one line from one of "citizens" (use id exactly), first person, under 30 words, about what the speech means for their life.
 - best_line and weakest_line: short quotes from the speech (empty string if there is nothing to quote).

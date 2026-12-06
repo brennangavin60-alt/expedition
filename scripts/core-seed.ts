@@ -27,7 +27,7 @@ const player = { name: 'Aoife Brennan', gender: 'unspecified' as const, age: 40,
 const newParty = { name: 'Fresh Start', short: 'FS', color: '#d9545f', logo: { shape: 'bars', fg: '#ffffff', bg: '#d9545f', initials: 'FS' } as never, manifesto: 'Homes, fair taxes, working hospitals.' };
 const join = (c.parties.find((p) => p.id !== c.governingPartyId) ?? c.parties[0]).id;
 
-const mode = stage === 'gov' || stage === 'gov-results' ? 'quick' : stage === 'hist' ? 'historical' : 'career';
+const mode = stage === 'gov' || stage === 'gov-results' || stage === 'gov-conf' || stage === 'gov-wait' ? 'quick' : stage === 'hist' ? 'historical' : 'career';
 useStore.getState().start(newGame({ country: c, mode, path, seed, partyId: path === 'join' ? join : undefined, newParty: path === 'found' ? newParty : undefined, player } as never));
 
 const spend = async () => {
@@ -73,6 +73,9 @@ if (stage === 'opposition') {
     s.career.parliamentSeat = true;
     s.screen = 'opposition';
   });
+  const { advanceOppositionYear } = await import('../src/game/flow');
+  await advanceOppositionYear();
+  await advanceOppositionYear();
 }
 if (stage === 'gov-results') {
   update((s) => {
@@ -81,6 +84,24 @@ if (stage === 'gov-results') {
     s.draft.budget.taxes.income_tax += 1;
   });
   await signIntoLaw();
+}
+if (stage === 'gov-conf') {
+  update((s) => {
+    s.gov.confidenceDue = true;
+    s.gov.coalitionStability = 25;
+    s.gov.partyUnity = 30;
+    s.approval = 22;
+  });
+}
+if (stage === 'gov-wait') {
+  update((s) => {
+    s.draft.budget.spending.health += 0.4;
+  });
+  await signIntoLaw();
+  update((s) => {
+    s.gov.lastResults!.frontPages = [];
+    s.feed = [];
+  });
 }
 update((s) => {
   s.tutorial.done = true;
