@@ -11,6 +11,8 @@ import type { GameState } from './state';
 import { getGame, update } from './store';
 import { officeTitle } from './world';
 import { runElection } from './systems';
+import { allocOf, electionInput, electionYear, totals, wantsCampaign } from '../features/elections/campaign';
+import { elSys } from '../features/elections/state';
 
 // ------------------------------------------------------------------ general elections
 
@@ -18,24 +20,27 @@ export function playerStanding(s: GameState) {
   return s.career.parliamentSeat || s.career.selected || isLeader(s) || s.rung === 'minister' || s.rung === 'frontbench' || s.rung === 'backbencher';
 }
 
+/** Opens the campaign screens (manifesto, campaign, candidates) before the count. Players not on a ballot go straight to election night. */
 export function prepareGeneralElection() {
-  update((s) => {
-    const national = currentShares(s);
-    const boost = clamp((s.career.localSupport - 40) * 0.12 + (s.player.ratings.recognition - 30) * 0.03 + (s.player.ratings.likeability - 50) * 0.04, -2, 9);
-    const label = `${s.country.titles.legislature} election ${s.year}`;
-    const result = runGeneralElection({
-      country: s.country,
-      parties: s.parties,
-      ctx: pollContext(s),
-      national,
-      seed: s.seed,
-      label,
-      t: s.t,
-      playerPartyId: s.playerPartyId,
-      playerRegionId: s.player.regionId,
-      playerBoost: boost,
-      playerStanding: playerStanding(s),
+  if (wantsCampaign(getGame())) {
+    update((s) => {
+      s.screen = 'campaign';
     });
+    return;
+  }
+  startElectionNight();
+}
+
+/** Runs the count with the player's campaign choices and opens the election screen. Skipping every campaign step still lands here. */
+export function startElectionNight() {
+  update((s) => {
+    const alloc = allocOf(s);
+    const result = runGeneralElection(electionInput(s, { alloc }));
+    const e = elSys(s);
+    // a founded party pays for its campaign out of its own funds
+    if (s.career.path === 'found' && e.campaign.touched && e.campaign.year === electionYear(s)) s.career.funds = Math.max(0, s.career.funds - totals(alloc).money);
+    e.campaign.year = electionYear(s);
+    e.campaign.run = true;
     s.pendingElection = result;
     s.screen = 'election';
   });

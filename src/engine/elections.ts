@@ -1,6 +1,8 @@
 import type { Country, ElectionResult, ElectionSeatResult, Party, Region } from '../../shared/types';
 import { hashString, makeRng, round, clamp } from './rng';
+import { makeNames } from './names';
 import { normaliseShares, rawShares, regionGroupMix, type PollContext } from './politics';
+import { candidateField, firstPreferences, isStv, runStvCount, type StvCandidate, type StvCount } from './stv';
 
 const SUFFIX = ['Central', 'North', 'South', 'East', 'West', 'North-East', 'South-West', 'North-West', 'South-East', 'Inner', 'Outer', 'Upper', 'Lower', 'Mid'];
 
@@ -101,6 +103,16 @@ export function dhondt(shares: Record<string, number>, seats: number): string[] 
   return winners;
 }
 
+/** The player's own-party slate, chosen on the campaign screens. Absent for AI-run parties. */
+export interface SlateInput {
+  /** candidates the party runs per constituency id; 0 means it does not stand there */
+  run: Record<string, number>;
+  /** named candidates by constituency id (the rest are paper candidates) */
+  named: Record<string, { id: string; name: string; strength: number }[]>;
+  /** a party on few ballots concentrates its vote where it stands; multiplies its share there */
+  concentration?: number;
+}
+
 export interface GeneralElectionInput {
   country: Country;
   parties: Party[];
@@ -115,12 +127,20 @@ export interface GeneralElectionInput {
   playerBoost: number;
   /** whether the player is standing at all */
   playerStanding: boolean;
+  /** campaign effort: extra points of vote share for the player's party, by region id */
+  regionBoost?: Record<string, number>;
+  /** the player's candidates and how many run where */
+  slate?: SlateInput;
+  /** the player's name, used for their own candidacy in the STV count */
+  playerName?: string;
 }
 
-/** Simulates every constituency. National swing comes from the poll model; each seat has fixed local character plus night-of noise. */
-export function runGeneralElection(inp: GeneralElectionInput): ElectionResult {
-  const rng = makeRng(inp.seed, `ge-${inp.label}`);
-  const cons = buildConstituencies(inp.country);
+export interface ElectionResultX extends ElectionResult {
+  /** full PR-STV counts by constituency id, for countries that use STV */
+  stv?: Record<string, StvCount>;
+}
+
+function regionBaseShares(inp: GeneralElectionInput) {
   const regionBase: Record<string, Record<string, number>> = {};
   const nationalModel = rawShares(inp.ctx);
   for (const r of inp.country.regions) {
@@ -134,11 +154,66 @@ export function runGeneralElection(inp: GeneralElectionInput): ElectionResult {
     for (const p of inp.parties) blended[p.id] = 0.55 * (inp.national[p.id] ?? 0) + 0.45 * (scaled[p.id] ?? 0);
     regionBase[r.id] = normaliseShares(blended);
   }
+  return regionBase;
+}
+
+/** The player's constituency: the first one in their home region. */
+export function playerConstituency(cons: Constituency[], regionId: string) {
+  return cons.find((c) => c.regionId === regionId) ?? cons[0];
+}
+
+/** Applies the player's slate to a constituency's vote shares: not standing, weaker or stronger candidates, split vote. */
+function applySlate(country: Country, shares: Record<string, number>, c: Constituency, pid: string, slate: SlateInput) {
+  const n = slate.run[c.id] ?? 1;
+  if (n <= 0) {
+    shares[pid] = 0.2;
+    return;
+  }
+  const named = slate.named[c.id] ?? [];
+  const avg = named.length ? named.reduce((s, x) => s + x.strength, 0) / named.length : 1;
+  const quality = 1 + clamp((avg - 1) * 0.12, -0.1, 0.15);
+  // in STV the count itself shows the split; in other systems a second candidate takes votes from the first
+  const dilution = isStv(country) ? 1 : Math.max(0.6, 1 - (n - 1) * (c.seats === 1 ? 0.14 : 0.03));
+  shares[pid] = (shares[pid] ?? 0) * quality * dilution * (slate.concentration ?? 1);
+}
+
+/**
+ * Deterministic local polling for every constituency: regional base plus the seat's fixed character, no night-of noise.
+ * Uses the same inputs as the election, so the polls and the count agree on average.
+ */
+export function localPolling(inp: GeneralElectionInput): Record<string, Record<string, number>> {
+  const cons = buildConstituencies(inp.country);
+  const regionBase = regionBaseShares(inp);
+  const playerSeat = playerConstituency(cons, inp.playerRegionId);
+  const out: Record<string, Record<string, number>> = {};
+  for (const c of cons) {
+    const local = makeRng(hashString(c.id), 'seat-character');
+    const shares: Record<string, number> = {};
+    for (const p of inp.parties) {
+      const base = regionBase[c.regionId][p.id] ?? 0;
+      const character = local.normal(c.seats === 1 ? base * 0.34 + 1.5 : base * 0.2 + 0.8);
+      shares[p.id] = Math.max(0.2, base + character);
+    }
+    shares[inp.playerPartyId] = (shares[inp.playerPartyId] ?? 0) + (inp.regionBoost?.[c.regionId] ?? 0);
+    if (inp.playerStanding && c.id === playerSeat.id) shares[inp.playerPartyId] += inp.playerBoost;
+    if (inp.slate) applySlate(inp.country, shares, c, inp.playerPartyId, inp.slate);
+    out[c.id] = normaliseShares(shares);
+  }
+  return out;
+}
+
+/** Simulates every constituency. National swing comes from the poll model; each seat has fixed local character plus night-of noise. */
+export function runGeneralElection(inp: GeneralElectionInput): ElectionResultX {
+  const rng = makeRng(inp.seed, `ge-${inp.label}`);
+  const cons = buildConstituencies(inp.country);
+  const regionBase = regionBaseShares(inp);
   // one national polling error for the night
   const pollError: Record<string, number> = {};
   for (const p of inp.parties) pollError[p.id] = rng.normal(1.2);
 
-  const playerSeat = cons.find((c) => c.regionId === inp.playerRegionId) ?? cons[0];
+  const stv = isStv(inp.country);
+  const counts: Record<string, StvCount> = {};
+  const playerSeat = playerConstituency(cons, inp.playerRegionId);
   const results: ElectionSeatResult[] = cons.map((c) => {
     const local = makeRng(hashString(c.id), 'seat-character');
     const shares: Record<string, number> = {};
@@ -148,11 +223,43 @@ export function runGeneralElection(inp: GeneralElectionInput): ElectionResult {
       const character = local.normal(c.seats === 1 ? base * 0.34 + 1.5 : base * 0.2 + 0.8);
       shares[p.id] = Math.max(0.2, base + character + pollError[p.id] + rng.normal(base * 0.06));
     }
+    shares[inp.playerPartyId] = (shares[inp.playerPartyId] ?? 0) + (inp.regionBoost?.[c.regionId] ?? 0);
     const isPlayer = inp.playerStanding && c.id === playerSeat.id;
     if (isPlayer) shares[inp.playerPartyId] = (shares[inp.playerPartyId] ?? 0) + inp.playerBoost;
+    if (inp.slate) applySlate(inp.country, shares, c, inp.playerPartyId, inp.slate);
     const norm = normaliseShares(shares);
     let winners: string[];
-    if (c.seats === 1) {
+    if (stv) {
+      const own = inp.slate
+        ? {
+            partyId: inp.playerPartyId,
+            list: ownCandidates(c, inp, isPlayer),
+          }
+        : undefined;
+      const field = candidateField({ country: inp.country, parties: inp.parties, shares: norm, seats: c.seats, constituencyId: c.id, seed: inp.seed, own });
+      if (isPlayer && !own) {
+        const mine = field.find((f) => f.partyId === inp.playerPartyId);
+        if (mine) {
+          mine.isPlayer = true;
+          mine.ownParty = true;
+          if (inp.playerName) mine.name = inp.playerName;
+          mine.strength = round(mine.strength * (1 + Math.max(0, inp.playerBoost) / 8), 2);
+        }
+      }
+      for (const f of field) if (f.partyId === inp.playerPartyId) f.ownParty = true;
+      const valid = makeRng(inp.seed, `stv-valid-${c.id}`).int(13000, 19000) * c.seats;
+      const first = firstPreferences(field, norm, valid);
+      const count = runStvCount({ seats: c.seats, candidates: field, first, parties: inp.parties });
+      counts[c.id] = count;
+      const byId = Object.fromEntries(field.map((f) => [f.id, f]));
+      winners = count.elected.map((id) => byId[id].partyId);
+      // report first-preference shares so the declared vote matches what was counted
+      const total = Object.values(first).reduce((s, v) => s + v, 0) || 1;
+      const fp: Record<string, number> = {};
+      for (const f of field) fp[f.partyId] = (fp[f.partyId] ?? 0) + (first[f.id] / total) * 100;
+      for (const p of inp.parties) fp[p.id] ??= 0;
+      return { id: c.id, name: c.name, regionId: c.regionId, seats: c.seats, winners, shares: fp, isPlayer };
+    } else if (c.seats === 1) {
       winners = [RUNOFF.some((id) => inp.country.id.startsWith(id)) ? runoffWinner(norm, inp.parties) : Object.entries(norm).sort((a, b) => b[1] - a[1])[0][0]];
     } else {
       winners = dhondt(norm, c.seats);
@@ -187,7 +294,25 @@ export function runGeneralElection(inp: GeneralElectionInput): ElectionResult {
     constituencies: rng.shuffle(results),
     playerWonSeat: mine ? mine.winners.includes(inp.playerPartyId) : undefined,
     outcome: '',
+    ...(stv ? { stv: counts } : {}),
   };
+}
+
+/** The player's party list in one STV district: the named candidates, then paper candidates up to the number chosen. */
+function ownCandidates(c: Constituency, inp: GeneralElectionInput, isPlayer: boolean): StvCandidate[] {
+  const slate = inp.slate!;
+  const n = slate.run[c.id] ?? 1;
+  if (n <= 0) return [];
+  const rng = makeRng(inp.seed, `stv-own-${c.id}`);
+  const list: StvCandidate[] = [];
+  if (isPlayer) list.push({ id: `${c.id}:me`, name: inp.playerName ?? 'You', partyId: inp.playerPartyId, strength: round(1.3 * (1 + Math.max(0, inp.playerBoost) / 8), 2), isPlayer: true, ownParty: true });
+  for (const x of slate.named[c.id] ?? []) if (list.length < n) list.push({ id: x.id, name: x.name, partyId: inp.playerPartyId, strength: x.strength, ownParty: true });
+  const names = makeNames(inp.country.id, rng, 6);
+  while (list.length < n) {
+    const i = list.length;
+    list.push({ id: `${c.id}:${inp.playerPartyId}:p${i}`, name: names[i % names.length], partyId: inp.playerPartyId, strength: round(0.7 + rng.next() * 0.3, 2), ownParty: true });
+  }
+  return list;
 }
 
 /** Possible governments: the largest party first, then any combination of up to two partners reaching a majority. */

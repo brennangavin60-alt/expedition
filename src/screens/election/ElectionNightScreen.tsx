@@ -11,6 +11,8 @@ import { Bar, Hemicycle, SeatBar } from '../../ui/charts';
 import { Flag, PartyChip } from '../../ui/emblems';
 import { Icon } from '../../ui/Icon';
 import { Button, Empty, Spinner, Tag, Ticker } from '../../ui/kit';
+import { StvCountView } from '../../features/elections/StvCount';
+import type { ElectionResultX } from '../../engine/elections';
 import './election.css';
 
 interface Flavour {
@@ -451,6 +453,8 @@ function Night({ g, r }: { g: GameState; r: ElectionResult }) {
         </section>
       </div>
 
+      {!local && (r as ElectionResultX).stv && <StvSection g={g} r={r as ElectionResultX} declared={order.slice(0, declared)} />}
+
       {done && <Final g={g} r={r} flavour={flavour} leaderId={ranking[0]?.id} local={local} />}
     </div>
   );
@@ -562,6 +566,57 @@ function Final({ g, r, flavour, leaderId, local }: { g: GameState; r: ElectionRe
           </Button>
         )}
       </div>
+    </section>
+  );
+}
+
+/** Counts for the player's own constituency and the longest, closest ones, shown as soon as they are declared. */
+function StvSection({ g, r, declared }: { g: GameState; r: ElectionResultX; declared: ElectionSeatResult[] }) {
+  const counts = r.stv ?? {};
+  const open = declared.filter((c) => counts[c.id]);
+  const mine = open.find((c) => c.isPlayer);
+  const headline = useMemo(
+    () =>
+      open
+        .filter((c) => !c.isPlayer)
+        .map((c) => ({ c, n: counts[c.id].stages.length }))
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 4)
+        .map((x) => x.c),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open.length],
+  );
+  const [pick, setPick] = useState<string | null>(null);
+  const shownId = pick && counts[pick] ? pick : mine?.id ?? headline[0]?.id;
+  const shown = shownId ? open.find((c) => c.id === shownId) : undefined;
+  if (!shown || !counts[shown.id]) return null;
+  const chips = [...(mine ? [mine] : []), ...headline];
+  return (
+    <section className="en-count" aria-label="The count">
+      <div className="en-count-head">
+        <div className="col" style={{ gap: 2 }}>
+          <span className="eyebrow">Proportional representation, single transferable vote</span>
+          <h2 className="en-count-title">Inside the count: {shown.name}</h2>
+        </div>
+        <div className="en-count-chips" role="group" aria-label="Choose a constituency">
+          {chips.map((c) => (
+            <button key={c.id} className={`en-chip ${c.id === shown.id ? 'is-on' : ''}`} onClick={() => setPick(c.id)}>
+              {c.isPlayer ? 'Your seat' : c.name}
+            </button>
+          ))}
+          {open.length > chips.length && (
+            <select className="select en-chip-select" aria-label="Any other constituency" value="" onChange={(e) => setPick(e.target.value)}>
+              <option value="">Other constituencies</option>
+              {open.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      </div>
+      <StvCountView key={shown.id} count={counts[shown.id]} parties={g.parties} autoPlay label={shown.isPlayer ? `Your constituency · ${shown.name}` : shown.name} />
     </section>
   );
 }
