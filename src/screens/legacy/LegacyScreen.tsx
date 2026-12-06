@@ -10,6 +10,9 @@ import { Bar, LineChart } from '../../ui/charts';
 import { PartyChip } from '../../ui/emblems';
 import { Icon, type IconName } from '../../ui/Icon';
 import { Button, Delta, Empty, Panel, Spinner, Tag, toast, WorkingSteps } from '../../ui/kit';
+import { AchievementsPanel } from '../../features/meta/PastRunsScreen';
+import { MemoirPanel } from '../../features/meta/MemoirPanel';
+import { recordRun } from '../../features/meta/runs';
 import './legacy.css';
 
 const KIND_ICON: Record<CareerEntry['kind'], IconName> = {
@@ -101,6 +104,8 @@ function Report({ g, report, updating }: { g: GameState; report: LegacyReport; u
   const [from, to] = yearRange(g);
   const sc = useMemo(() => legacyScore(g), [g]);
   const hist = g.country.historical;
+  // every finished career is kept for the past runs page
+  useEffect(() => recordRun(g), [report.stamp, report.grade]);
 
   return (
     <>
@@ -206,6 +211,10 @@ function Report({ g, report, updating }: { g: GameState; report: LegacyReport; u
       </Panel>
 
       {hist && <History g={g} report={report} />}
+
+      <MemoirPanel />
+
+      <AchievementsPanel earned={g.achievements.map((a) => a.id)} />
 
       <ShareCard g={g} report={report} />
     </>
