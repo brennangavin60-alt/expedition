@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
 import { create } from 'zustand';
+import { useSettings } from '../game/settings';
 import { Icon, type IconName } from './Icon';
+import { listen, supportsSpeech, type Listener } from './speech';
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
@@ -279,5 +281,83 @@ export function Toasts() {
         </div>
       ))}
     </div>
+  );
+}
+
+/** Loading placeholder: flat blocks that fade in and out. Use instead of spinners for content that is about to arrive. */
+export function Skeleton({ w = '100%', h = 14, lines, style, label = 'Loading' }: { w?: number | string; h?: number; lines?: number; style?: CSSProperties; label?: string }) {
+  if (lines && lines > 1) {
+    return (
+      <div className="skeleton-stack" role="status" aria-label={label} aria-busy="true" style={style}>
+        {Array.from({ length: lines }, (_, i) => (
+          <span key={i} className="skeleton" style={{ width: i === lines - 1 ? '62%' : '100%', height: h }} />
+        ))}
+      </div>
+    );
+  }
+  return <span className="skeleton" role="status" aria-label={label} aria-busy="true" style={{ width: w, height: h, ...style }} />;
+}
+
+/** On/off switch with a visible label, for settings. */
+export function Toggle({ checked, onChange, label, hint, disabled }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode; disabled?: boolean }) {
+  return (
+    <div className="toggle-row">
+      <div className="col" style={{ gap: 2, minWidth: 0 }}>
+        <span className="toggle-label" id={`tg-${String(label)}`}>
+          {label}
+        </span>
+        {hint && <span className="faint toggle-hint">{hint}</span>}
+      </div>
+      <button type="button" role="switch" aria-checked={checked} aria-label={typeof label === 'string' ? label : undefined} disabled={disabled} className={`toggle ${checked ? 'is-on' : ''}`} onClick={() => onChange(!checked)}>
+        <i />
+        <span className="toggle-state">{checked ? 'On' : 'Off'}</span>
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Microphone button for speech-to-text. Appends spoken words to a text field through onText.
+ * Hidden when Settings has voice input off or the browser has no speech recognition.
+ * `value` is the field's current text; the transcript is added after it.
+ */
+export function MicButton({ value, onText, disabled }: { value: string; onText: (text: string) => void; disabled?: boolean }) {
+  const enabled = useSettings((s) => s.voice);
+  const [on, setOn] = useState(false);
+  const [note, setNote] = useState('');
+  const handle = useRef<Listener | null>(null);
+  const base = useRef('');
+  useEffect(() => () => handle.current?.stop(), []);
+  if (!enabled || !supportsSpeech()) return null;
+  const toggle = () => {
+    if (on) {
+      handle.current?.stop();
+      return;
+    }
+    setNote('');
+    base.current = value.trim();
+    handle.current = listen(
+      (text) => onText(base.current ? `${base.current} ${text}` : text),
+      (err) => {
+        setOn(false);
+        handle.current = null;
+        if (err === 'not-allowed' || err === 'service-not-allowed') setNote('Microphone blocked. Allow it in the browser to speak your answer.');
+        else if (err && err !== 'aborted' && err !== 'no-speech') setNote('Could not hear you. Type the answer instead.');
+      },
+    );
+    setOn(!!handle.current);
+  };
+  return (
+    <span className="mic-wrap">
+      <button type="button" className={`btn btn-ghost btn-sm mic ${on ? 'is-on' : ''}`} onClick={toggle} disabled={disabled} aria-pressed={on} aria-label={on ? 'Stop listening' : 'Speak your answer'}>
+        <Icon name="mic" size={15} />
+        <span>{on ? 'Listening… stop' : 'Speak'}</span>
+      </button>
+      {note && (
+        <span className="faint mic-note" role="status">
+          {note}
+        </span>
+      )}
+    </span>
   );
 }

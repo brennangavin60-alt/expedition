@@ -222,3 +222,6 @@
   .sx-grid { grid-template-columns: minmax(0, 1fr); }
   .sx-flagprev { padding: 14px 8px; }
 }
+
+.sx-diffs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 760px) { .sx-diffs { grid-template-columns: 1fr; } }
