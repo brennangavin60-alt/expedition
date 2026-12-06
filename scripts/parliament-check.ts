@@ -1,12 +1,13 @@
 // Headless check of votes, rebels, persuasion, cabinet and defeat, with every AI call failing.
 // Run: npx tsx --import ./scripts/parliament-css-hook.mjs scripts/parliament-check.ts
-import { HISTORICAL } from '../src/data/countries';
+import { COUNTRIES, HISTORICAL } from '../src/data/countries';
 import '../src/features';
 import { persuade, rebelRoster, ministerFor, reshuffle, forceThrough, callFavour, overrulePartner, tally, refreshVote, votePasses, independentSeats, PORTFOLIOS } from '../src/features/parliament/engine';
 import { parliament } from '../src/features/parliament/state';
 import { whatIfStatus, engineWhatIf, requestWhatIf } from '../src/features/parliament/whatif';
 import { beginNextYear, runPreflight, signIntoLaw } from '../src/game/gov';
 import { getGame, update, useStore } from '../src/game/store';
+import { runElection } from '../src/game/systems';
 import { newGame } from '../src/game/world';
 
 globalThis.fetch = (async () => {
@@ -188,5 +189,30 @@ for (let y = 0; y < 3; y++) {
   update((s) => void (s.gov.confidenceDue = false));
   beginNextYear();
 }
+console.log('Career path: cabinet appears only when the player governs');
+const fc = COUNTRIES.find((x) => x.id === 'ireland')!;
+useStore.getState().start(
+  newGame({ country: fc, mode: 'career', path: 'found', seed: 5, player: { name: 'Founder', gender: 'unspecified', age: 40, background: 'economist', regionId: fc.regions[0].id, beliefs: { economy: 0, social: 0, immigration: 0, climate: 0, foreign: 0 } } }),
+);
+check(getGame().cabinet.length === 0, 'no cabinet in the career phase');
+update((s) => {
+  s.rung = 'head';
+  s.gov.inPower = true;
+  s.gov.governing = [s.playerPartyId];
+  s.gov.seats[s.playerPartyId] = 70;
+  s.whatIfUsed = 2;
+  runElection(s, { id: 'e', kind: 'general', label: 'General election', t: s.t, shares: {}, seats: {}, totalSeats: s.country.seats, constituencies: [], outcome: 'won' });
+});
+g = getGame();
+check(g.cabinet.length === 6, 'cabinet appointed on taking office');
+check(g.whatIfUsed === 0, 'what-if allowance resets with a new term');
+check(g.capitalLog.some((l) => l.reason === 'Won the election'), 'election win earns capital');
+update((s) => {
+  s.rung = 'member';
+  s.gov.inPower = false;
+  runElection(s, { id: 'e2', kind: 'general', label: 'General election', t: s.t, shares: {}, seats: {}, totalSeats: s.country.seats, constituencies: [], outcome: 'lost' });
+});
+check(getGame().cabinet.length === 0, 'cabinet cleared after losing power');
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
