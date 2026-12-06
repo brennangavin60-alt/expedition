@@ -161,7 +161,7 @@ export function StvCountView({ count, parties, autoPlay = true, label }: { count
           })}
         </ol>
         <div className="stv-quota-line" style={{ left: `calc(var(--stv-name) + (100% - var(--stv-name) - var(--stv-lane) - var(--stv-num)) * ${count.quota / scale})`, height }} aria-hidden />
-        <svg className="stv-flows" width={lane} height={height} viewBox={`0 0 ${lane} ${height}`} aria-hidden key={`${i}-${reduced}`}>
+        <svg className="stv-flows" width={lane} height={height} viewBox={`0 0 ${lane} ${height}`} preserveAspectRatio="none" aria-hidden key={`${i}-${reduced}`}>
           {stage.flows
             .filter((f) => f.votes > maxFlow * 0.02)
             .map((f, k) => {

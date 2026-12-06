@@ -1,5 +1,8 @@
 import type { Character, ConversationMode, ConversationScore } from '../../shared/types';
-import { uid } from '../engine/rng';
+import { makeRng, uid } from '../engine/rng';
+import { makeNames } from '../engine/names';
+import { outletByName, shiftOutlet } from '../features/media/outlets';
+import { mediaOf } from '../features/media/state';
 import { api, withFallback } from './api';
 import { addNews, remember } from './common';
 import { aiContext, charBrief, headOfGovernment, latestPoll, leaderOf, tickLabel } from './selectors';
@@ -26,7 +29,7 @@ interface TurnResult {
   done: boolean;
 }
 
-type ScoreResult = ConversationScore & { favour_delta?: number; deal?: string | null };
+type ScoreResult = ConversationScore & { favour_delta?: number; deal?: string | null; outlets?: { id: string; delta: number }[] };
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const pick = <T>(a: T[], n = 0): T => a[((n % a.length) + a.length) % a.length];
@@ -48,6 +51,10 @@ export function modeLabel(mode: ConversationMode, g: Pick<GameState, 'country'>)
       return g.country.titles.questions;
     case 'focus_group':
       return 'Focus group';
+    case 'press_conference':
+      return 'Press conference';
+    case 'negotiation':
+      return 'Negotiation';
     default:
       return 'Private meeting';
   }
@@ -55,6 +62,10 @@ export function modeLabel(mode: ConversationMode, g: Pick<GameState, 'country'>)
 
 export function meterLabels(mode: ConversationMode): { label: string; left: string; right: string } {
   switch (mode) {
+    case 'press_conference':
+      return { label: 'The room', left: 'Hostile', right: 'Impressed' };
+    case 'negotiation':
+      return { label: 'Deal prospects', left: 'Far apart', right: 'Close' };
     case 'questions':
       return { label: 'Chamber', left: 'Hostile', right: 'Behind you' };
     case 'focus_group':
@@ -216,6 +227,50 @@ export function startMeeting(opts: { returnTo: string; characterId: string; purp
   });
 }
 
+const PRESS_PREFIX = 'press-';
+const KIND_ORDER = ['broadcaster', 'broadsheet', 'tabloid', 'online'] as const;
+
+/** Four reporters, one per outlet kind, reusing the game's journalist characters where they work for that outlet. */
+export function startPressConference(opts: { returnTo: string; topic?: string }): void {
+  const g = getGame();
+  const used = g.characters.map((c) => c.name);
+  const parts: ConvParticipant[] = [];
+  for (const kind of KIND_ORDER) {
+    const paper = g.newspapers.find((n) => (n.kind ?? 'broadsheet') === kind && !parts.some((p) => p.id === PRESS_PREFIX + n.id));
+    if (!paper) continue;
+    const ch = g.characters.find((c) => c.role === 'journalist' && c.active && c.outlet === paper.name);
+    const name = ch?.name ?? makeNames(g.country.id, makeRng(g.seed, `reporter-${paper.id}`), 1, used)[0] ?? 'Reporter';
+    const title = ch?.title ?? { broadcaster: 'political correspondent', broadsheet: 'political editor', tabloid: 'political reporter', online: 'politics editor' }[kind];
+    parts.push({ id: PRESS_PREFIX + paper.id, name, role: `${title}, ${paper.name}`, characterId: ch?.id });
+  }
+  if (!parts.length) parts.push({ id: 'journalist', name: 'Reporter', role: 'Political correspondent' });
+  startConversation({
+    mode: 'press_conference',
+    title: 'Press conference',
+    topic: opts.topic ?? (g.gov.inPower ? 'The government’s record and what comes next' : 'Your alternative to the government and who pays for it'),
+    participants: parts,
+    playerRole: 'answerer',
+    returnTo: opts.returnTo,
+    situation: 'Four reporters from different outlets, rapid questions, each outlet has its own angle and its own history with the player.',
+  });
+}
+
+/**
+ * A short exchange with a foreign leader or partner: 3 to 4 turns, ending in a deal or no deal.
+ * After the player continues, read the result with lastNegotiation(game) from src/features/media.
+ */
+export function startNegotiation(opts: { returnTo: string; partnerName: string; partnerRole: string; topic: string; terms?: string; characterId?: string; situation?: string }): void {
+  startConversation({
+    mode: 'negotiation',
+    title: `Talks with ${opts.partnerName}`,
+    topic: opts.topic,
+    participants: [{ id: opts.characterId ?? 'partner', name: opts.partnerName, role: opts.partnerRole, characterId: opts.characterId }],
+    playerRole: 'proposer',
+    returnTo: opts.returnTo,
+    situation: [opts.situation, opts.terms ? `A deal would mean: ${opts.terms}` : ''].filter(Boolean).join(' '),
+  });
+}
+
 // ------------------------------------------------------------------ turn logic
 
 let inFlight = false;
@@ -297,6 +352,14 @@ const PANEL_NEG = [
   'I do not trust it. Politicians say this every time and nothing changes where I live.',
 ];
 
+const PRESS_QS: Record<'broadsheet' | 'tabloid' | 'broadcaster' | 'online', string[]> = {
+  broadcaster: ['Yes or no: will families be better off at the end of this year?', 'Yes or no: will you rule out raising taxes before the next election?', 'Straight answer: what is the one thing you would change if you could?'],
+  broadsheet: ['What does the programme cost, and where is the saving that pays for it?', 'The deficit is the number to watch. Which commitment goes first if the money runs short?', 'What is the evidence this works? Name one country where it did.'],
+  tabloid: ['What do you say to the family who is worse off this winter?', 'Colleagues are briefing against you. How long do you last?', 'Is anyone around you telling you the truth?'],
+  online: ['What is the government not telling people about the cost?', 'Which decision this year do you wish you could take back?', 'Who did you meet before signing this, and what did they ask for?'],
+};
+const PRESS_FOLLOWUPS = ['That did not answer the question.', 'You still have not given a figure.', 'So, is that a no?', 'Can you be specific?'];
+
 function fallbackTurn(c: ActiveConversation, g: GameState): TurnResult {
   const last = [...c.lines].reverse().find((l) => l.isPlayer);
   const n = playerTurns(c);
@@ -346,6 +409,32 @@ function fallbackTurn(c: ActiveConversation, g: GameState): TurnResult {
       const mixed = panel.slice(0, 2).map((p, i) => L(p, i === 1 && Math.abs(delta) < 4 ? pick(delta >= 1 ? PANEL_NEG : PANEL_POS, n) : pick(pool, n + i)));
       return { lines: [...(mixed.length ? mixed : [L(lead, pick(pool, n))])], meter_delta: delta, note: delta >= 1 ? 'Room leans cautiously positive' : 'Room is sceptical', done: false };
     }
+    case 'press_conference': {
+      const reporters = parts.filter((p) => !isChair(p));
+      if (!reporters.length) return { lines: [L(lead, 'Last question: what happens next?')], meter_delta: delta, note, done: true };
+      const kindOf = (p: ConvParticipant) => g.newspapers.find((x) => PRESS_PREFIX + x.id === p.id)?.kind ?? 'broadsheet';
+      const ask = (i: number) => {
+        const r = reporters[i % reporters.length];
+        const qs = PRESS_QS[kindOf(r)];
+        return L(r, qs[Math.floor(i / reporters.length) % qs.length]);
+      };
+      if (!last) return { lines: [ask(0)], meter_delta: 0, note: '', done: false };
+      const lines: TurnResult['lines'] = [];
+      if (delta < 1) lines.push(L(reporters[(n - 1) % reporters.length], pick(PRESS_FOLLOWUPS, n)));
+      if (lastDone) return { lines: lines.length ? lines : [L(reporters[(n - 1) % reporters.length], 'Thank you.')], meter_delta: delta, note, done: true };
+      lines.push(ask(n));
+      return { lines, meter_delta: delta, note, done: false };
+    }
+    case 'negotiation': {
+      if (!last) return { lines: [L(lead, `Thank you for making the time. Let us be direct about what each side needs on ${c.topic.toLowerCase()}.`)], meter_delta: 0, note: '', done: false };
+      const d = clamp(Math.round(delta / 1.5), -5, 5);
+      if (lastDone) {
+        const deal = c.meter + d >= 6;
+        return { lines: [L(lead, deal ? 'Then we have an agreement. My officials will draft the text tonight.' : 'I do not think we can agree today. We will leave it there, and keep talking.')], meter_delta: d, note: deal ? 'Terms agreed in outline' : 'Talks end without a deal', done: true };
+      }
+      const text = d >= 2 ? 'That is a start. I will need it in writing, and I will need something in return on our side.' : 'That is not enough for my government to move. What else are you offering?';
+      return { lines: [L(lead, text)], meter_delta: d, note: d >= 2 ? 'A concrete offer, partner interested' : 'Offer too thin for the partner', done: false };
+    }
     default: {
       if (!last) return { lines: [L(lead, 'Thanks for making time. What did you want to talk about?')], meter_delta: 0, note: '', done: false };
       const d = clamp(Math.round(delta / 2), -4, 4);
@@ -369,7 +458,8 @@ function buildBody(c: ActiveConversation, g: GameState) {
     context: aiContext(g),
     participants: c.participants.map((p) => {
       const ch = p.characterId ? g.characters.find((x) => x.id === p.characterId) : undefined;
-      return { id: p.id, name: p.name, role: p.role, bio: p.bio ?? '', ...(ch ? { character: charBrief(ch) } : {}) };
+      const paper = p.id.startsWith(PRESS_PREFIX) ? g.newspapers.find((n) => PRESS_PREFIX + n.id === p.id) : undefined;
+      return { id: p.id, name: p.name, role: p.role, bio: p.bio ?? '', ...(ch ? { character: charBrief(ch) } : {}), ...(paper ? { outlet: { name: paper.name, kind: paper.kind, slant: paper.slant, style: paper.style, relationship_with_player: paper.relationship ?? 0 } } : {}) };
     }),
     transcript: c.lines.map((l) => ({ speaker: l.speaker, role: l.role, is_player: !!l.isPlayer, text: l.text })),
     turn_index: playerTurns(c),
@@ -452,26 +542,53 @@ export function endConversationEarly(): void {
 
 // ------------------------------------------------------------------ scoring
 
-function fallbackScore(c: ActiveConversation): ScoreResult {
+const HEADLINES = {
+  good: ['Confident showing leaves rivals on the back foot', 'Straight answers, and the room noticed', 'Clear and costed: a good night for the leader'],
+  mid: ['Few surprises as session ends without a clear winner', 'Safe answers, no knockout, no gaffe', 'Steady performance, same old lines'],
+  bad: ['Questions linger after hesitant performance', 'Dodged questions pile up', 'Short on detail, long on promises'],
+};
+
+function fallbackScore(c: ActiveConversation, g: GameState): ScoreResult {
   const mine = c.lines.filter((l) => l.isPlayer);
   const q = mine.length ? mine.reduce((s, l) => s + heuristicDelta(l.text), 0) / mine.length : -3;
   const overall = Math.round(clamp(48 + c.meter * 0.3 + q * 3, 8, 95));
   const k = (overall - 50) / 12;
   const sc = (m: number) => Math.round(clamp(k * m, -6, 6));
-  const exposure = c.mode === 'interview' || c.mode === 'debate' || c.mode === 'questions';
+  const exposure = c.mode === 'interview' || c.mode === 'debate' || c.mode === 'questions' || c.mode === 'press_conference';
   const scored = [...mine].sort((a, b) => heuristicDelta(b.text) - heuristicDelta(a.text));
   const short = (s?: string) => (s ? (s.length > 120 ? `${s.slice(0, 117)}...` : s) : 'No answers were given.');
   const word = overall >= 70 ? 'strong' : overall >= 50 ? 'steady' : overall >= 35 ? 'uneven' : 'poor';
+  const pool = overall >= 60 ? HEADLINES.good : overall >= 45 ? HEADLINES.mid : HEADLINES.bad;
+  const pickH = pool[(g.year + mine.length + c.title.length) % pool.length];
+
+  // press conference: each answer is judged on its own and credited to whoever asked the question
+  const outlets: { id: string; delta: number }[] = [];
+  if (c.mode === 'press_conference') {
+    const byReporter = new Map<string, number[]>();
+    let asker: string | undefined;
+    for (const l of c.lines) {
+      if (l.isPlayer) {
+        if (asker) byReporter.set(asker, [...(byReporter.get(asker) ?? []), heuristicDelta(l.text)]);
+      } else asker = c.participants.find((p) => p.name === l.speaker)?.id ?? asker;
+    }
+    for (const p of c.participants) {
+      const v = byReporter.get(p.id);
+      if (v?.length) outlets.push({ id: p.id, delta: Math.round(clamp((v.reduce((a, b) => a + b, 0) / v.length) * 1.4, -10, 10)) });
+    }
+  }
+  const deal = c.mode === 'negotiation' && c.meter >= 6 ? `Terms agreed in outline with ${c.participants[0]?.name ?? 'the counterpart'} on ${c.topic.toLowerCase().slice(0, 80)}.` : null;
+  const meeting = c.mode === 'meeting';
   return {
     overall,
     verdict: `A ${word} showing. Answers with figures and clear commitments helped; short or evasive replies cost ground. (Offline assessment.)`,
-    headline: overall >= 60 ? 'Confident showing leaves rivals on the back foot' : overall >= 45 ? 'Few surprises as session ends without a clear winner' : 'Questions linger after hesitant performance',
+    headline: c.mode === 'negotiation' ? (deal ? 'Talks end in agreement' : 'Talks end without a deal') : pickH,
     deltas: { trust: sc(2), competence: sc(3), likeability: sc(1.5), recognition: exposure ? Math.max(1, sc(1.5)) : 0 },
     approval: Math.round(clamp(k * 0.8, -3, 3) * 10) / 10,
     best_moment: short(scored[0]?.text),
     worst_moment: short(scored[scored.length - 1]?.text),
-    favour_delta: c.mode === 'meeting' ? Math.round(clamp((overall - 50) / 4, -12, 12)) : 0,
-    deal: null,
+    favour_delta: meeting ? Math.round(clamp((overall - 50) / 4, -12, 12)) : 0,
+    deal,
+    outlets,
   };
 }
 
@@ -489,9 +606,12 @@ export async function finishConversation(): Promise<void> {
           title: c.title,
           topic: c.topic,
           context: aiContext(g),
+          situation: c.situation ?? '',
+          participants: c.participants.map((p) => ({ id: p.id, name: p.name, role: p.role })),
           transcript: c.lines.map((l) => ({ speaker: l.speaker, role: l.role, is_player: !!l.isPlayer, text: l.text })),
+          avoid_repeating: g.conversations.slice(-8).flatMap((r) => [r.score?.headline, r.score?.verdict].filter(Boolean)),
         }),
-      () => fallbackScore(c),
+      () => fallbackScore(c, g),
     );
     update((s) => {
       const cur = s.activeConv as LiveConv | undefined;

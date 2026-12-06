@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { DecisionReview, FrontPage } from '../../../shared/types';
 import { GROUP_LABELS, INDICATOR_KEYS, INDICATOR_META } from '../../../shared/types';
 import { beginNextYear } from '../../game/gov';
 import { fmtMoney, oppositionLeader, partyById } from '../../game/selectors';
 import { go, useGame } from '../../game/store';
-import { Button, Delta, Empty, Panel, Spinner, Tabs, Tag, Ticker } from '../../ui/kit';
+import { Button, Delta, Empty, Panel, Skeleton, Tabs, Tag, Ticker } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { GroupApproval, fmtInd } from './govParts';
 import { Slot } from '../../ui/slots';
@@ -101,7 +101,9 @@ export function ResultsScreen() {
         </div>
       )}
 
-      <FrontPages pages={r.frontPages} fallback={r.headlines} />
+      <Headlines items={r.headlines} fresh={fresh} />
+
+      <FrontPages pages={r.frontPages} fallback={r.headlines} fresh={fresh} />
 
       <Slot name="results.main" g={g} />
 
@@ -144,32 +146,13 @@ export function ResultsScreen() {
           <Panel eyebrow="Change on last year" title="Approval by group">
             <GroupApproval g={g} before={r.groupsBefore} />
           </Panel>
-          <Panel eyebrow="Social media" title="What people are saying">
-            {!g.feed.length ? (
-              <div className="row muted">
-                <Spinner /> Reading the timelines…
-              </div>
-            ) : (
-              <ul className="gv-feed">
-                {g.feed.slice(0, 6).map((p) => (
-                  <li key={p.id}>
-                    <div className="row">
-                      <strong>{p.name}</strong>
-                      <span className="faint">{p.handle}</span>
-                      <span className={`gv-stance ${p.stance === 'for' ? 'yes' : p.stance === 'against' ? 'no' : 'abstain'}`}>{p.stance}</span>
-                    </div>
-                    <p>{p.text}</p>
-                    {p.persona && <div className="faint gv-note">{p.persona}</div>}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </Panel>
+          <FeedPanel waiting={fresh && r.frontPages.length === 0} />
         </div>
       </div>
 
       {fresh && (
-        <div className="row" style={{ justifyContent: 'flex-end' }}>
+        <div className="gv-sticky-cta">
+          <span className="muted">{g.year} is on the record. {r.reviews.length ? 'Read the reviews first, or move on.' : ''}</span>
           <Button variant="primary" size="lg" iconRight="chevron" onClick={beginNextYear}>
             Begin {g.year + 1}
           </Button>
