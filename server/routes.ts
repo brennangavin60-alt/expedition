@@ -1,6 +1,7 @@
 import { Router, type Request, type Response } from 'express';
 import { callJson, AiError } from './ai';
 import * as S from './schemas';
+import { VOICES, scrubStrings } from './style';
 
 const STYLE = `You are part of "Mandate", a serious, grounded political simulation. Write like a sharp political journalist or civil servant: specific, plain English, no clichés, no emoji, no hashtags unless writing a social post. Use the spelling conventions of the country being simulated (American English for the USA, British/Irish English elsewhere). Use the country's correct local political titles exactly as given in the context. All characters are fictional unless explicitly given as historical; never put words in the mouths of real living politicians.`;
 
@@ -46,7 +47,7 @@ function route(router: Router, path: string, handler: Handler) {
   router.post(path, async (req: Request, res: Response) => {
     try {
       const out = await handler(req.body ?? {});
-      res.json(out);
+      res.json(scrubStrings(out));
     } catch (err) {
       const status = err instanceof AiError ? err.status : 500;
       const message = err instanceof Error ? err.message : 'Unknown error';
