@@ -20,6 +20,7 @@
 .pp-card.is-gone { border-style: dashed; }
 .pp-card.is-hostile { border-left: 3px solid var(--neg); }
 .pp-card.is-backing { border-left: 3px solid var(--pos); }
+.pp-head { display: flex; gap: 10px; align-items: center; }
 .pp-name { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
 .pp-role { font-size: 12px; color: var(--text-2); line-height: 1.35; }
 .pp-tags { display: flex; flex-wrap: wrap; gap: 4px; }
