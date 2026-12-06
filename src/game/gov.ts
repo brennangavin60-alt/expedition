@@ -11,6 +11,9 @@ import { addNews, remember } from './common';
 import { approvalCauses, indicatorCauses, type Labelled } from './causes';
 import { newYearCtx, runAfterSign, runNewYear, runPost, runPre } from './systems';
 import type { CauseKind } from '../../shared/types';
+import { defeatAftermath, ensureGovernment, settleCoalitionAndParty, tally, votePasses, whipNote } from '../features/parliament/engine';
+import { currentRound } from '../features/parliament/state';
+import { activeStories, directorOf, pastChoices, pickEvents, prepareYear, recordEvents, type PickedKind } from '../features/people/director';
 
 // ------------------------------------------------------------------ events
 
@@ -138,39 +141,40 @@ export const EVENT_KINDS: EventKind[] = [
   },
 ];
 
-export function pickEventKinds(g: GameState): EventKind[] {
-  const rng = makeRng(g.seed, `events-${g.year}`);
-  const n = rng.chance(0.55) ? 2 : 1;
-  const pool = EVENT_KINDS.map((k) => ({ k, w: Math.max(0.01, k.weight(g)) }));
-  const out: EventKind[] = [];
-  for (let i = 0; i < n; i++) {
-    const total = pool.reduce((s, p) => s + p.w, 0);
-    let x = rng.next() * total;
-    const idx = pool.findIndex((p) => (x -= p.w) <= 0);
-    const picked = pool.splice(idx < 0 ? 0 : idx, 1)[0];
-    out.push(picked.k);
-  }
-  return out;
+/**
+ * The year's event kinds: weighted by the country's state, with recent kinds down-weighted,
+ * extra system kinds in the pool, frequency scaled by difficulty, and storyline beats
+ * (delivery problems, rival, scandal, coalition, old decisions) added or replacing an event.
+ */
+export function pickEventKinds(g: GameState): PickedKind[] {
+  return pickEvents(g, EVENT_KINDS);
 }
 
 export async function loadEvents(): Promise<void> {
+  if (getGame().events.some((e) => e.year === getGame().year)) return;
+  update((s) => prepareYear(s));
   const g = getGame();
   if (g.events.some((e) => e.year === g.year)) return;
   const kinds = pickEventKinds(g);
+  const asFallback = () => ({ events: kinds.map((k) => ({ kind: k.kind, title: k.fallback.title, description: k.fallback.description, choices: k.fallback.choices.map(([label, detail]) => ({ label, detail })) })) });
   const { data } = await withFallback(
     () =>
-      api<{ events: { kind: string; title: string; description: string; choices: { label: string; detail: string }[] }[] }>('/gov/events', {
+      api<{ events: { kind: string; title: string; description: string; choices: { label: string; detail: string }[] }[] }>('/ext/people/events', {
         context: aiContext(g),
-        events: kinds.map((k) => ({ kind: k.kind, label: k.label, severity: k.severity })),
+        events: kinds.map((k) => ({ kind: k.kind, label: k.label, severity: k.severity, beat: k.beat ? { story: k.beat.kind, facts: k.beat.facts } : undefined })),
         recent_events: g.events.slice(-6).map((e) => e.title),
+        avoid_repeating: [...directorOf(g).history.slice(-12).map((h) => h.title), ...g.events.slice(-8).map((e) => e.title)],
+        past_choices: pastChoices(g),
+        developing_stories: activeStories(g).map((x) => `${x.title}: ${x.summary}`),
       }),
-    () => ({ events: kinds.map((k) => ({ kind: k.kind, title: k.fallback.title, description: k.fallback.description, choices: k.fallback.choices.map(([label, detail]) => ({ label, detail })) })) }),
+    asFallback,
   );
   update((s) => {
     if (s.events.some((e) => e.year === s.year)) return;
-    data.events.slice(0, kinds.length).forEach((e, i) => {
-      const k = kinds[i];
-      s.events.push({
+    const made: GameEvent[] = [];
+    kinds.forEach((k, i) => {
+      const e = data.events.find((x) => x.kind === k.kind) ?? data.events[i] ?? asFallback().events[i];
+      const ev: GameEvent = {
         id: uid('ev'),
         kind: k.kind,
         title: e.title,
@@ -179,8 +183,11 @@ export async function loadEvents(): Promise<void> {
         choices: e.choices.slice(0, 3).map((c, j) => ({ id: `c${j}`, label: c.label, detail: c.detail })),
         year: s.year,
         shock: k.shock,
-      });
+      };
+      s.events.push(ev);
+      made.push(ev);
     });
+    recordEvents(s, made);
   });
 }
 
@@ -206,30 +213,6 @@ export function pendingDecisions(g: GameState): PendingDecision[] {
 
 export function coalitionPartners(g: GameState) {
   return g.gov.governing.filter((id) => id !== g.playerPartyId).map((id) => ({ party: g.parties.find((p) => p.id === id)!, leader: g.characters.find((c) => c.partyId === id && c.active && c.role !== 'journalist') }));
-}
-
-function computeVote(g: GameState, stances: Record<string, 'yes' | 'no' | 'abstain'>, breaches: string[]): Preflight['vote'] {
-  let yes = 0;
-  let no = 0;
-  let abstain = 0;
-  const byParty: Preflight['vote']['byParty'] = {};
-  const own = g.gov.seats[g.playerPartyId] ?? 0;
-  // backbench rebellion grows when the party is restless
-  const rebels = Math.round(own * clamp((55 - g.gov.partyUnity) / 250, 0, 0.12));
-  for (const p of g.parties) {
-    const seats = g.gov.seats[p.id] ?? 0;
-    if (!seats) continue;
-    let st = stances[p.id] ?? (g.gov.governing.includes(p.id) ? 'yes' : 'no');
-    if (p.id === g.playerPartyId) st = 'yes';
-    if (breaches.includes(p.id)) st = 'no';
-    byParty[p.id] = st;
-    const n = p.id === g.playerPartyId ? seats - rebels : seats;
-    if (st === 'yes') yes += n;
-    else if (st === 'no') no += n;
-    else abstain += n;
-  }
-  no += rebels;
-  return { yes, no, abstain, byParty, rebels };
 }
 
 export async function runPreflight(): Promise<void> {
@@ -259,8 +242,8 @@ export async function runPreflight(): Promise<void> {
       party_stances: {},
     }),
   );
-  const breaches = data.coalition.filter((c) => c.red_line_breached).map((c) => c.party_id);
   update((s) => {
+    ensureGovernment(s);
     // free-text budget changes are folded into the draft budget so the panel shows them
     for (const d of data.decisions) {
       for (const bc of d.budget_changes) {
@@ -268,12 +251,19 @@ export async function runPreflight(): Promise<void> {
         else if (['income_tax', 'corporate_tax', 'vat'].includes(bc.key)) s.draft.budget.taxes[bc.key as TaxKey] = clamp(round(bc.value, 1), 0, 75);
       }
     }
-    s.gov.preflight = {
+    const vr = currentRound(s);
+    const pf: Preflight = {
       decisions: data.decisions.map((d) => ({ summary: d.summary, direction: d.direction, cost_bn: d.cost_bn })),
       advisors: data.advisors,
       coalition: data.coalition.map((c) => ({ partyId: c.party_id, demand: c.demand, redLineBreached: c.red_line_breached })),
-      vote: computeVote(s, data.party_stances, breaches),
+      stances: data.party_stances,
+      forced: vr.forced,
+      overruled: [...vr.overruled],
+      vote: { yes: 0, no: 0, abstain: 0, byParty: {}, rebels: 0 },
     };
+    s.gov.preflight = pf;
+    pf.vote = tally(s, pf);
+    pf.advisors.party_whip = whipNote(s, pf.advisors.party_whip);
     s.gov.step = 'review';
   });
   if (offline) addNewsOffline();
@@ -327,7 +317,7 @@ export async function signIntoLaw(): Promise<void> {
   const decisions = finalDecisions(g);
   const opp = oppositionLeader(g);
   const vote = g.gov.preflight?.vote;
-  const defeated = !!vote && vote.yes < majorityNeeded(g) && vote.yes <= vote.no;
+  const defeated = !!vote && !votePasses(vote);
 
   let analysis: AnalyseResponse;
   if (decisions.length && !defeated) {
@@ -339,7 +329,7 @@ export async function signIntoLaw(): Promise<void> {
           decisions,
           opposition_leader: opp ? charBrief(opp) : undefined,
           characters: g.characters.filter((c) => c.active && c.role !== 'colleague').map((c) => ({ id: c.id, name: c.name, role: c.role, title: c.title })),
-          pledges: g.gov.pledges.filter((p) => p.status === 'open').map((p) => p.text),
+          pledges: g.gov.pledges.filter((p) => (p.status === 'open' || p.status === 'in_progress')).map((p) => p.text),
         }),
       () => ({
         decisions: decisions.map((d) => fallbackReview(d.summary, d.source)),
@@ -479,11 +469,11 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
       flatHits.push({ label: 'Backing a minister accused of corruption', value: 2, kind: 'event' });
     }
     if (defeated) {
-      scandalHit += 3;
-      flatHits.push({ label: 'Budget defeated in parliament', value: 3, kind: 'politics' });
+      scandalHit += 1.5;
+      flatHits.push({ label: 'Budget defeated in parliament', value: 1.5, kind: 'politics' });
       s.player.ratings.competence = clamp(s.player.ratings.competence - 5, 5, 95);
       notes.push('Your budget was defeated in parliament. Last year\'s budget rolls over and the opposition smells blood.');
-      s.gov.confidenceDue = true;
+      notes.push(...defeatAftermath(s));
     }
     const mood = economicMood(before, after, prevBudget, budget, s.country.baseline);
     const pp = playerParty(s);
@@ -501,7 +491,7 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
     // 7. pledges
     const broken: string[] = [];
     for (const p of s.gov.pledges) {
-      if (p.status === 'open' && a.broken_pledges.some((b) => similar(b, p.text))) {
+      if ((p.status === 'open' || p.status === 'in_progress') && a.broken_pledges.some((b) => similar(b, p.text))) {
         p.status = 'broken';
         broken.push(p.text);
       }
@@ -512,10 +502,7 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
     }
 
     // 8. coalition and party
-    const breaches = s.gov.preflight?.coalition.filter((c) => c.redLineBreached) ?? [];
-    s.gov.coalitionStability = clamp(s.gov.coalitionStability + (breaches.length ? -22 * breaches.length : 4), 0, 100);
-    s.gov.partyUnity = clamp(s.gov.partyUnity + (s.approval - 40) * 0.25 - (s.gov.preflight?.vote.rebels ?? 0) * 0.3, 5, 95);
-    for (const c of rivals(s)) c.ambition = clamp(c.ambition + (s.approval < 35 ? 6 : -2), 0, 100);
+    notes.push(...settleCoalitionAndParty(s, defeated));
 
     // 8b. other systems react to the year's outcome
     runPost(s, ctx);
