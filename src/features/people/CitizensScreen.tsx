@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useGame } from '../../game/store';
 import { Delta, Empty, Panel, Tag } from '../../ui/kit';
+import { Portrait } from '../art/Portrait';
 import { usePending } from './ai';
 import { JOB_LABEL, MoodBar, lifeTone } from './CitizenCards';
 import { cashFormatter } from './citizens';
@@ -39,6 +40,7 @@ export function CitizensScreen() {
         <div className="pp-pick" role="group" aria-label="Choose a citizen">
           {st.list.map((x, i) => (
             <button key={x.id} aria-pressed={i === pick} onClick={() => setPick(i)}>
+              <Portrait id={x.id} name={x.name} kind="citizen" role={x.occupation} age={x.age} size={32} />
               <span className="pp-name">{x.short}</span>
               <span className="pp-role">{x.occupation}</span>
               <span className="pp-role">{x.now.job === 'abroad' ? 'Abroad' : x.hostile ? 'Turned against you' : JOB_LABEL[x.now.job]}</span>

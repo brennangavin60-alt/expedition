@@ -18,6 +18,19 @@ import { Sparkline } from '../../ui/charts';
 import { Button, Delta, Empty } from '../../ui/kit';
 import { Reveal, useSequencer } from '../../features/media/reveal';
 import { MicButton } from '../../features/media/voice';
+import { Portrait, type PortraitKind } from '../../features/art/Portrait';
+import type { ConvParticipant } from '../../game/state';
+
+function participantKind(g: GameState, p: ConvParticipant): PortraitKind {
+  const c = g.characters.find((x) => x.id === p.characterId);
+  if (!c) return /journal|editor|reporter|presenter|correspondent/i.test(p.role) ? 'journalist' : p.characterId || p.personaId ? 'politician' : 'citizen';
+  return c.role === 'journalist' ? 'journalist' : c.role === 'foreign_leader' ? 'foreign_leader' : 'politician';
+}
+
+function participantColor(g: GameState, p: ConvParticipant): string | undefined {
+  const c = g.characters.find((x) => x.id === p.characterId);
+  return g.parties.find((x) => x.id === c?.partyId)?.color;
+}
 import '../../features/media/media.css';
 import './conversation.css';
 
@@ -258,12 +271,14 @@ export function ConversationScreen() {
           <p className="cv-topic">{conv.topic}</p>
           <ul className="cv-people">
             {conv.participants.map((p) => (
-              <li key={p.id}>
+              <li key={p.id} className="cv-person">
+                <Portrait id={p.characterId ?? p.personaId ?? p.id} name={p.name} kind={participantKind(g, p)} role={p.role} color={participantColor(g, p)} size={40} />
                 <span className="cv-name">{p.name}</span>
                 <span className="cv-role">{p.role}</span>
               </li>
             ))}
-            <li className="is-player">
+            <li className="is-player cv-person">
+              <Portrait id="player" name={g.player.name} kind="politician" role={g.office} age={g.player.age} gender={g.player.gender} color={g.parties.find((x) => x.id === g.playerPartyId)?.color} size={40} />
               <span className="cv-name">{g.player.name}</span>
               <span className="cv-role">{g.office}</span>
             </li>
