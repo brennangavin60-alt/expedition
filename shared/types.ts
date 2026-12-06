@@ -385,7 +385,21 @@ export interface YearRecord {
   ratings: Ratings;
   /** whether the player was running the country this year */
   inPower: boolean;
+  /** what moved each indicator (and 'approval') this year, for the "Why?" breakdown */
+  causes?: Causes;
 }
+
+export type CauseKind = 'trend' | 'budget' | 'decision' | 'delayed' | 'event' | 'knock-on' | 'system' | 'politics' | 'other';
+export interface Cause {
+  label: string;
+  /** contribution in the indicator's own units (approval: points) */
+  value: number;
+  kind: CauseKind;
+  /** for delayed effects: the year the decision was taken */
+  fromYear?: number;
+}
+/** keyed by IndicatorKey or 'approval' */
+export type Causes = Record<string, Cause[]>;
 
 export interface PollPoint {
   label: string;

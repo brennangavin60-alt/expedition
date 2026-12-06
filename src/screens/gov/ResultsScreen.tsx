@@ -7,6 +7,8 @@ import { go, useGame } from '../../game/store';
 import { Button, Delta, Empty, Panel, Spinner, Tabs, Tag, Ticker } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { GroupApproval, fmtInd } from './govParts';
+import { Slot } from '../../ui/slots';
+import { WhyButton, WhyProvider } from '../../ui/why';
 
 export function ResultsScreen() {
   const g = useGame();
@@ -43,29 +45,34 @@ export function ResultsScreen() {
         )}
       </div>
 
-      <div className="gv-results-top">
-        <div className="gv-approval">
-          <div className="eyebrow">Approval</div>
-          <div className="gv-approval-num">
-            <Ticker value={r.approvalAfter} from={fresh ? r.approvalBefore : undefined} decimals={0} suffix="%" duration={900} />
+      <WhyProvider>
+        <div className="gv-results-top">
+          <WhyButton k="approval" year={r.year} causes={r.causes} from={r.approvalBefore} to={r.approvalAfter} className="gv-approval">
+            <div className="eyebrow">Approval</div>
+            <div className="gv-approval-num">
+              <Ticker value={r.approvalAfter} from={fresh ? r.approvalBefore : undefined} decimals={0} suffix="%" duration={900} delay={fresh ? INDICATOR_KEYS.length * 180 + 200 : 0} />
+            </div>
+            <Delta value={r.approvalAfter - r.approvalBefore} decimals={1} suffix=" pts" size={13} />
+          </WhyButton>
+          <div className="gv-results-inds">
+            {INDICATOR_KEYS.map((k, i) => {
+              const m = INDICATOR_META[k];
+              return (
+                <WhyButton key={k} k={k} year={r.year} causes={r.causes} from={r.before[k]} to={r.after[k]} className={`gv-mini ${fresh ? 'gv-reveal' : ''}`}>
+                  <span className="eyebrow" style={fresh ? { animationDelay: `${i * 180}ms` } : undefined}>
+                    {m.short}
+                  </span>
+                  <span className="num gv-mini-val">
+                    <Ticker value={r.after[k]} from={fresh ? r.before[k] : undefined} decimals={m.decimals} suffix={m.unit === '%' ? '%' : ''} delay={fresh ? i * 180 : 0} />
+                  </span>
+                  <Delta value={r.after[k] - r.before[k]} good={m.good} decimals={m.decimals} />
+                </WhyButton>
+              );
+            })}
           </div>
-          <Delta value={r.approvalAfter - r.approvalBefore} decimals={1} suffix=" pts" size={13} />
         </div>
-        <div className="gv-results-inds">
-          {INDICATOR_KEYS.map((k) => {
-            const m = INDICATOR_META[k];
-            return (
-              <div key={k} className="gv-mini">
-                <span className="eyebrow">{m.short}</span>
-                <span className="num gv-mini-val">
-                  <Ticker value={r.after[k]} from={fresh ? r.before[k] : undefined} decimals={m.decimals} suffix={m.unit === '%' ? '%' : ''} />
-                </span>
-                <Delta value={r.after[k] - r.before[k]} good={m.good} decimals={m.decimals} />
-              </div>
-            );
-          })}
-        </div>
-      </div>
+        {r.causes && <p className="faint gv-note">Select any number to see what moved it: this year's decisions, earlier decisions landing now, events and the wider economy.</p>}
+      </WhyProvider>
 
       {(r.scandal || r.brokenPledges.length > 0 || r.notes.length > 0) && (
         <div className="col" style={{ gap: 10 }}>
@@ -98,6 +105,8 @@ export function ResultsScreen() {
 
       <FrontPages pages={r.frontPages} fallback={r.headlines} />
 
+      <Slot name="results.main" g={g} />
+
       <div className="grid g-main">
         <div className="col" style={{ gap: 'var(--gap)' }}>
           {r.reviews.length === 0 ? (
@@ -119,6 +128,7 @@ export function ResultsScreen() {
               )}
             </Panel>
           )}
+          <Slot name="results.side" g={g} />
           <Panel eyebrow="Voting intention" title="The polls moved">
             <ul className="gv-polls">
               {parties.map(({ id, p, before, after }) => (

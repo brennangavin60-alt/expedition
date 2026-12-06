@@ -144,7 +144,7 @@ export function Modal({ open, onClose, title, children, width = 640, footer }: {
 }
 
 /** Animates between numbers once, quickly, with an ease-out. */
-export function Ticker({ value, decimals = 1, duration = 700, prefix = '', suffix = '', from }: { value: number; decimals?: number; duration?: number; prefix?: string; suffix?: string; from?: number }) {
+export function Ticker({ value, decimals = 1, duration = 700, prefix = '', suffix = '', from, delay = 0 }: { value: number; decimals?: number; duration?: number; prefix?: string; suffix?: string; from?: number; delay?: number }) {
   const [shown, setShown] = useState(from ?? value);
   const prev = useRef(from ?? value);
   useEffect(() => {
@@ -152,9 +152,9 @@ export function Ticker({ value, decimals = 1, duration = 700, prefix = '', suffi
     const end = value;
     if (start === end) return;
     let raf = 0;
-    const t0 = performance.now();
+    const t0 = performance.now() + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : delay);
     const tick = (t: number) => {
-      const k = Math.min(1, (t - t0) / duration);
+      const k = Math.max(0, Math.min(1, (t - t0) / duration));
       const e = 1 - (1 - k) ** 3;
       setShown(start + (end - start) * e);
       if (k < 1) raf = requestAnimationFrame(tick);
