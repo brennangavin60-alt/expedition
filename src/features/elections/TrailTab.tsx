@@ -2,14 +2,13 @@ import { useMemo, useState } from 'react';
 import type { Party } from '../../../shared/types';
 import { buildConstituencies, playerConstituency, type Constituency } from '../../engine/elections';
 import { dhondt } from '../../engine/elections';
-import { fmtMoney } from '../../game/selectors';
 import type { GameState } from '../../game/state';
 import { update } from '../../game/store';
 import { SeatBar } from '../../ui/charts';
 import { PartyChip } from '../../ui/emblems';
 import { Icon } from '../../ui/Icon';
 import { Button, Panel, Tag } from '../../ui/kit';
-import { CAMPAIGN_DAYS, allocOf, currentLocalPolling, defaultAlloc, moneyPool, regionShift, saveAlloc, totals, type Alloc } from './campaign';
+import { CAMPAIGN_DAYS, MONEY_PER_DAY, allocOf, fmtK, currentLocalPolling, defaultAlloc, moneyPool, regionShift, saveAlloc, totals, type Alloc } from './campaign';
 
 const MONEY_STEP = 5;
 const MAX_TILES = 40;
@@ -78,7 +77,7 @@ export function TrailTab({ g }: { g: GameState }) {
   return (
     <div className="col" style={{ gap: 'var(--gap)' }}>
       <Panel
-        eyebrow="Step 3"
+        eyebrow="Campaign trail"
         title="Where to spend the campaign"
         actions={
           <div className="row" style={{ gap: 6 }}>
@@ -102,8 +101,8 @@ export function TrailTab({ g }: { g: GameState }) {
           <div>
             <span className="eyebrow">Money left</span>
             <div className="el-stat num">
-              {fmtMoney(g, moneyLeft / 1000)}
-              <span className="faint"> of {fmtMoney(g, pool / 1000)}</span>
+              {fmtK(g, moneyLeft)}
+              <span className="faint"> of {fmtK(g, pool)}</span>
             </div>
           </div>
           <div className="el-stat-wide">
@@ -112,7 +111,7 @@ export function TrailTab({ g }: { g: GameState }) {
           </div>
         </div>
         <p className="muted el-note">
-          Each region gets a boost for {pp.short} with diminishing returns: the first days there count most. Money buys the same as days at roughly {MONEY_STEP} thousand for one day. Your own constituency ({mine.name}) polls {nowShare.toFixed(1)}% for you.
+          Each region gets a boost for {pp.short} with diminishing returns: the first days there count most. Money buys the same as days at roughly {fmtK(g, MONEY_PER_DAY)} for one day. Your own constituency ({mine.name}) polls {nowShare.toFixed(1)}% for you.
         </p>
       </Panel>
 

@@ -33,7 +33,7 @@ function PairedBars({ g, now }: { g: GameState; now: Snapshot }) {
           ))}
           {gap > 0.05 && (
             <span className="ec-gap" style={{ width: `${(gap / scale) * 100}%` }} title={`Unfunded gap: ${pct(gap)} of GDP`}>
-              <span className="ec-gap-label">Gap {pct(gap)}</span>
+              {gap / scale > 0.2 && <span className="ec-gap-label">Gap {pct(gap)}</span>}
             </span>
           )}
         </div>
@@ -47,7 +47,7 @@ function PairedBars({ g, now }: { g: GameState; now: Snapshot }) {
           ))}
           {gap < -0.05 && (
             <span className="ec-gap is-surplus" style={{ width: `${(-gap / scale) * 100}%` }} title={`Surplus: ${pct(-gap)} of GDP`}>
-              <span className="ec-gap-label">Surplus {pct(-gap)}</span>
+              {-gap / scale > 0.2 && <span className="ec-gap-label">Surplus {pct(-gap)}</span>}
             </span>
           )}
         </div>

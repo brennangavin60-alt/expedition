@@ -13,7 +13,7 @@ export const CAMPAIGN_DAYS = 24;
 /** Cost of one more recruit, thousands of local currency. Matches the career screen's recruit action. */
 export const RECRUIT_COST = 5;
 /** Money that buys the same effect as one campaign day, in thousands. */
-const MONEY_PER_DAY = 6;
+export const MONEY_PER_DAY = 5;
 
 export const electionYear = (s: GameState) => s.gov.nextElectionYear;
 
@@ -224,6 +224,9 @@ export function saveAlloc(s: GameState, a: Alloc) {
   const e = elSys(s);
   e.campaign = { year: electionYear(s), days: a.days, money: a.money, touched: true, run: e.campaign.run };
 }
+
+/** Thousands of local currency, e.g. "€60k". */
+export const fmtK = (s: GameState, k: number) => `${s.country.currency}${Math.round(k).toLocaleString('en-IE')}k`;
 
 /** Same test the rest of the game uses for "is the player on a ballot". */
 export function playerStanding(s: GameState) {
