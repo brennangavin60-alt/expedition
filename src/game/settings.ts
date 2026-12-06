@@ -15,6 +15,8 @@ interface Settings {
   /** show the guided first turn in new games until it has been finished or skipped once */
   tutorial: boolean;
   tutorialDone: boolean;
+  /** skip scene transitions and speed up vote animations */
+  fast: boolean;
   /** keyboard shortcuts on or off */
   shortcuts: boolean;
   set: (patch: Partial<Omit<Settings, 'set'>>) => void;
@@ -30,6 +32,7 @@ export const useSettings = create<Settings>()(
       tutorial: true,
       tutorialDone: false,
       shortcuts: true,
+      fast: false,
       set: (patch) => set(patch),
     }),
     { name: 'mandate.settings.v1', storage: createJSONStorage(() => localStorage), partialize: ({ set: _s, ...rest }) => rest },
