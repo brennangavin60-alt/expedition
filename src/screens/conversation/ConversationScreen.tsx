@@ -15,7 +15,10 @@ import {
 import type { GameState } from '../../game/state';
 import { go, useGame, useStore } from '../../game/store';
 import { Sparkline } from '../../ui/charts';
-import { Button, Delta, Empty, Spinner } from '../../ui/kit';
+import { Button, Delta, Empty } from '../../ui/kit';
+import { Reveal, useSequencer } from '../../features/media/reveal';
+import { MicButton } from '../../features/media/voice';
+import '../../features/media/media.css';
 import './conversation.css';
 
 const PLACEHOLDER = (mode: ConversationMode, role: LiveConv['playerRole'], g: GameState) => {
@@ -27,6 +30,10 @@ const PLACEHOLDER = (mode: ConversationMode, role: LiveConv['playerRole'], g: Ga
       return 'Make your case to the audience, or hit back at a rival.';
     case 'questions':
       return role === 'asker' ? `Put your question to the ${t.headOfGov}.` : 'Answer the question. The chamber is listening.';
+    case 'press_conference':
+      return 'Answer the reporter. Short, specific answers get fewer follow-ups.';
+    case 'negotiation':
+      return 'Make an offer, or say what you need in return.';
     case 'focus_group':
       return 'Describe a policy to the panel, or ask them a question.';
     default:
@@ -137,6 +144,29 @@ function Score({ conv, g }: { conv: LiveConv; g: GameState }) {
         <div className="cv-deal">
           <div className="eyebrow">Outcome</div>
           <p>{sc.deal || 'Nothing was agreed.'}</p>
+        </div>
+      )}
+      {conv.mode === 'negotiation' && (
+        <div className="cv-deal">
+          <div className="eyebrow">{sc.deal ? 'Deal' : 'No deal'}</div>
+          <p>{sc.deal || 'The talks ended without an agreement.'}</p>
+        </div>
+      )}
+      {conv.mode === 'press_conference' && (
+        <div className="cv-outlets">
+          <div className="eyebrow">How each outlet took it</div>
+          <ul>
+            {conv.participants.map((p) => {
+              const raw = (sc as { outlets?: { id: string; delta: number }[] }).outlets?.find((o) => o.id === p.id)?.delta;
+              const d = Math.round(Math.max(-10, Math.min(10, Number(raw) || 0)));
+              return (
+                <li key={p.id}>
+                  <span>{p.role.split(', ').slice(-1)[0]}</span>
+                  <span className={`num ${d > 1 ? 'pos' : d < -1 ? 'neg' : 'faint'}`}>{d > 1 ? 'Impressed' : d < -1 ? 'Unconvinced' : 'Unmoved'}</span>
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
       {conv.offline && <p className="cv-offline faint">Offline assessment: the scoring service could not be reached, so this was marked on answer detail and audience reaction alone.</p>}
