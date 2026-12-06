@@ -24,18 +24,26 @@ export function historicalShocks(c: Country, seed: number): Partial<Indicators>[
   const out: Partial<Indicators>[] = [];
   let prev = c.baseline;
   const step = (year: number, effects: Partial<Indicators>) => stepYear({ country: c, prev, prevBudget: c.budget, budget: c.budget, prevRecurringPct: 0, recurringPct: 0, effects, shocks: {}, seed, year });
+  const real = (k: IndicatorKey, i: number) => h.series[k]?.[i];
   for (let i = 0; i < n; i++) {
     const year = c.startYear + i;
+    // the real government's own tightening or loosening already sits inside the real growth figure; take it out
+    const d = real('deficit', i);
+    const dPrev = i === 0 ? c.baseline.deficit : real('deficit', i - 1);
+    const debtPrev = i === 0 ? c.baseline.debt_to_gdp : (real('debt_to_gdp', i - 1) ?? prev.debt_to_gdp);
+    // one-off bank bailouts show up as huge swings in the deficit and are not fiscal stimulus
+    const oneOff = d === undefined || dPrev === undefined || Math.abs(d - dPrev) > 6;
+    const stance = oneOff ? 0 : (debtPrev > 100 ? 0.3 : 0.5) * clamp(d - dPrev, -4, 4);
     const shock: Partial<Indicators> = {};
-    const g = h.series.gdp_growth?.[i];
-    if (g !== undefined) shock.gdp_growth = clamp(round((g - step(year, {}).gdp_growth) * 0.85, 2), -6, 6);
-    const mid = step(year, shock);
+    const g = real('gdp_growth', i);
+    if (g !== undefined) shock.gdp_growth = clamp(round((g - step(year, { gdp_growth: stance }).gdp_growth) * 0.9, 2), -9, 9);
+    const mid = step(year, { gdp_growth: stance + (shock.gdp_growth ?? 0) });
     for (const [k, share] of SHARE.slice(1)) {
-      const real = h.series[k]?.[i];
-      if (real !== undefined) shock[k] = clamp(round((real - mid[k]) * share, 2), -8, 8);
+      const r = real(k, i);
+      if (r !== undefined) shock[k] = clamp(round((r - mid[k]) * share, 2), -8, 8);
     }
     out.push(shock);
-    prev = step(year, shock);
+    prev = step(year, { ...shock, gdp_growth: stance + (shock.gdp_growth ?? 0) });
   }
   return out;
 }
