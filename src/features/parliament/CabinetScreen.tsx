@@ -3,6 +3,7 @@ import type { Character } from '../../../shared/types';
 import { go, update, useGame } from '../../game/store';
 import { Bar } from '../../ui/charts';
 import { Button, Empty, Panel, Tag } from '../../ui/kit';
+import { Portrait } from '../art/Portrait';
 import { reshuffleTo } from './actions';
 import { CapitalMeter, DealsList, OutsideWhip } from './components';
 import { COST, PORTFOLIOS, factionName, isMinister, loyaltyOf, ministerFor, partyMembers, portfolioTitle, profile, ensureGovernment, type PortfolioKey } from './engine';
@@ -52,7 +53,8 @@ export function CabinetScreen() {
               <Panel key={p.key} eyebrow={`Matters for ${p.area}`} title={portfolioTitle(g, p.key)}>
                 {m && c ? (
                   <div className="col" style={{ gap: 10 }}>
-                    <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
+                    <div className="row" style={{ flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                      <Portrait id={c.id} name={c.name} kind="minister" role={p.area} color={g.parties.find((x) => x.id === c.partyId)?.color} size={44} />
                       <strong>{c.name}</strong>
                       {factionName(g, c.factionId) && <span className="faint pl-small">{factionName(g, c.factionId)}</span>}
                       <Tag tone={m.performance >= 12 ? 'pos' : m.performance <= -12 ? 'neg' : 'neutral'}>Delivery: {perfWord(m.performance)}</Tag>
@@ -127,6 +129,7 @@ function Candidate({ c, cost, onPick }: { c: Character; cost: number; onPick: ()
   const pr = profile(g, c);
   return (
     <div className="pl-candidate">
+      <Portrait id={c.id} name={c.name} kind="politician" role={c.title} color={g.parties.find((x) => x.id === c.partyId)?.color} size={40} />
       <div className="grow">
         <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>
           <strong>{c.name}</strong>
