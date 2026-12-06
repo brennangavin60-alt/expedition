@@ -4,7 +4,7 @@ import { INDICATOR_META, type IndicatorKey } from '../../../shared/types';
 import { clamp, makeRng } from '../../engine/rng';
 import { addNews, remember } from '../../game/common';
 import { startFocusGroup, startInterview, startQuestions } from '../../game/conv';
-import { advanceOppositionYear, electionDue, prepareGeneralElection, runLeadershipContest, type ContestResult } from '../../game/flow';
+import { advanceOppositionYear, electionDue, prepareGeneralElection, runLeadershipContest } from '../../game/flow';
 import { governmentApprovalAI, headOfGovernment, partyById, playerParty, tickLabel } from '../../game/selectors';
 import { getGame, update, useGame } from '../../game/store';
 import { Sparkline } from '../../ui/charts';
@@ -80,7 +80,6 @@ export function OppositionScreen() {
   const [open, setOpen] = useState<null | 'policy' | 'focus'>(null);
   const [draft, setDraft] = useState('');
   const [ending, setEnding] = useState(false);
-  const [contest, setContest] = useState<ContestResult | null>(null);
 
   const spend = (cost: number) =>
     update((s) => {
@@ -159,7 +158,7 @@ export function OppositionScreen() {
     toast(won ? 'The motion carried. An election will be called when you end the year.' : 'The motion failed. The government held its numbers.', won ? 'good' : 'error');
   };
 
-  const faceChallenge = () => setContest(runLeadershipContest('defence'));
+  const faceChallenge = () => runLeadershipContest('defence');
 
   const endYear = async () => {
     setEnding(true);
@@ -393,7 +392,7 @@ export function OppositionScreen() {
         </Button>
       </div>
 
-      <ContestModal result={contest} onClose={() => setContest(null)} />
+      <ContestModal />
     </div>
   );
 }
