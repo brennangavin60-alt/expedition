@@ -363,8 +363,8 @@ export function speechEffects(sp: ActiveSpeech, g: GameState): SpeechResult['eff
   const r = sp.result!;
   const def = OCCASIONS[sp.occasion];
   const out: SpeechResult['effects'] = [];
-  const push = (label: string, value: number, unit = '') => {
-    if (value) out.push({ label, value, unit });
+  const push = (label: string, value: number, unit = '', group?: 'press') => {
+    if (value) out.push({ label, value, unit, ...(group ? { group } : {}) });
   };
   push('Trust', clamp(Math.round((r.credibility - 50) / 12), -4, 4));
   push('Competence', clamp(Math.round((r.clarity - 50) / 12), -4, 4));
@@ -373,7 +373,7 @@ export function speechEffects(sp: ActiveSpeech, g: GameState): SpeechResult['eff
   push(g.gov.inPower ? 'Approval' : 'Favourability', approvalSwing(r));
   for (const gr of r.groups) push(GROUP_LABELS[gr.group], groupSwing(gr.delta), ' pts');
   push('Political capital', capitalSwing(r));
-  for (const [id, d] of Object.entries(outletSwings(r, g))) push(g.newspapers.find((n) => n.id === id)?.name ?? id, d, ' with the press');
+  for (const [id, d] of Object.entries(outletSwings(r, g))) push(g.newspapers.find((n) => n.id === id)?.name ?? id, d, '', 'press');
   return out;
 }
 
