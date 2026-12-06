@@ -521,6 +521,23 @@ export interface ConversationScore {
   worst_moment: string;
 }
 
+/** A promise the tracker can check against the budget, indicators or decisions. */
+export interface PledgeTarget {
+  kind: 'tax' | 'spend' | 'indicator' | 'reform';
+  /** tax key, spending key or indicator key; absent for reforms */
+  key?: string;
+  /** up/down: move the rate or spend; hold: do not raise it; below/above: reach a level */
+  dir: 'up' | 'down' | 'hold' | 'below' | 'above';
+  /** value when the promise was made */
+  from?: number;
+  /** level promised (rate %, % of GDP, or indicator value) */
+  to?: number;
+  /** year the promise must be met by */
+  by?: number;
+  /** reforms: words that show up in a decision that delivers it */
+  keywords?: string[];
+}
+
 export interface Pledge {
   id: string;
   text: string;
@@ -531,10 +548,22 @@ export interface Pledge {
   category?: string;
   /** fiscal council costing, local currency bn a year (negative raises money) */
   cost_bn?: number;
+  /** same cost as % of GDP */
+  cost_pct?: number;
   costing?: string;
   /** the fiscal council says it does not add up */
   flagged?: boolean;
+  /** short flag labels from the fiscal council, e.g. "Unfunded" */
+  flags?: string[];
   note?: string;
+  /** year the pledge was made */
+  madeYear?: number;
+  /** what the tracker checks */
+  target?: PledgeTarget;
+  /** 0..1 progress towards the target, from the yearly check */
+  progress?: number;
+  /** year the status last changed */
+  settledYear?: number;
 }
 
 export interface FocusPersona {
