@@ -56,3 +56,4 @@
   .pop-row-spark { display: none; }
   .pop-personas { grid-template-columns: minmax(0, 1fr); }
 }
+.pop-why { padding: 4px 6px; margin: -4px -6px 8px; border-radius: var(--r-2); }

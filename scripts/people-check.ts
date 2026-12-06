@@ -5,9 +5,11 @@ import '../src/features';
 import { citizenPayload } from '../src/features/people/ai';
 import { cashFormatter } from '../src/features/people/citizens';
 import { deliveryOf } from '../src/features/people/delivery';
-import { directorOf } from '../src/features/people/director';
+import { directorOf, prepareYear } from '../src/features/people/director';
 import type { CitizensState } from '../src/features/people/types';
 import { beginNextYear, loadEvents, signIntoLaw } from '../src/game/gov';
+import { aiContext } from '../src/game/selectors';
+import { ensureDefaults } from '../src/game/systems';
 import { getGame, update, useStore } from '../src/game/store';
 import { newGame } from '../src/game/world';
 
@@ -96,5 +98,51 @@ const progs = deliveryOf(g).programmes;
 const bad = progs.filter((p) => p.history.some((h) => h.status === "delayed" || h.status === "over_budget" || h.status === "failed")).length;
 const by = (st: string) => progs.filter((p) => p.status === st).length;
 console.log(`Mean risk ${Math.round((progs.reduce((t, p) => t + p.risk, 0) / Math.max(1, progs.length)) * 100)}%. Programmes: ${progs.length}, with problems: ${bad}; on track ${by("on_track")}, delayed ${by("delayed")}, over budget ${by("over_budget")}, failed ${by("failed")}, delivered ${by("delivered")}`);
+// problems are exposed to the AI context so the opposition can use them
+const ctxKeys = Object.keys(aiContext(g));
+if (bad) check(ctxKeys.includes('delivery_failures') || progs.every((p) => p.status === 'delivered' || p.status === 'on_track'), 'delivery failures reach the AI context');
+
+// an old decision comes back: offline reviews have no score, so give two decisions one and step the years on
+update((s) => {
+  const old = s.decisions.filter((d) => d.year <= s.year - 3);
+  if (old[0]) Object.assign(old[0], { score: -0.8, summary: 'Scrap the carbon tax on home heating' });
+  if (old[1]) Object.assign(old[1], { score: 0.7 });
+});
+let callback: string | undefined;
+const oldId = getGame().decisions.filter((d) => d.year <= getGame().year - 3)[0]?.id;
+for (let k = 0; k < 25 && !callback; k++) {
+  update((s) => {
+    s.year += 1;
+    directorOf(s).preparedYear = s.year - 1;
+    const dec = s.decisions.find((d) => d.id === oldId);
+    if (dec) dec.year = s.year - 3;
+    prepareYear(s);
+    callback = directorOf(s).beats.find((b) => b.kind === 'callback' && b.year === s.year)?.hint.title;
+  });
+}
+console.log('Callback beat:', callback ?? 'none');
+check(!!callback, 'an old decision comes back as a callback beat');
+
+// an old save (no people state) loads and gains defaults
+update((s) => {
+  delete s.sys.citizens;
+  delete s.sys.delivery;
+  delete s.sys.director;
+});
+useStore.setState({ game: ensureDefaults(structuredClone(getGame())) });
+check(!!getGame().sys.citizens && !!getGame().sys.delivery && !!getGame().sys.director, 'old save gains citizens, delivery and director state');
+
+// career years: a short update arrives when the year turns, with no AI call
+useStore.getState().start(
+  newGame({ country: c, mode: 'career', path: 'join', seed: 5, player: { name: 'Career Person', gender: 'unspecified', age: 30, background: 'teacher', regionId: c.regions[0].id, beliefs: { economy: 0, social: 0, immigration: 0, climate: 0, foreign: 0 } } }),
+);
+const before = (getGame().sys.citizens as CitizensState).list[0].log.length;
+update((s) => {
+  s.year += 1;
+});
+await new Promise((r) => setTimeout(r, 20));
+const after = (getGame().sys.citizens as CitizensState).list;
+check(after[0].log.length === before + 1 && !!after[0].log[before].brief && !!after[0].log[before].text, 'career year adds a brief citizen update');
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
 process.exit(failures ? 1 : 0);
