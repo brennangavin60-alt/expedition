@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { GroupKey, IndicatorKey } from '../../../shared/types';
 import { GROUP_LABELS, INDICATOR_META } from '../../../shared/types';
 import { majorityNeeded, partyById } from '../../game/selectors';
@@ -96,7 +96,7 @@ function Split({ b }: { b: { seats: number; yes: number; no: number; abstain: nu
   );
 }
 
-export function VoteCount({ g }: { g: GameState }) {
+export function VoteCount({ g, after }: { g: GameState; after?: ReactNode }) {
   const pf = g.gov.preflight!;
   const v = pf.vote;
   const need = majorityNeeded(g);
@@ -142,6 +142,7 @@ export function VoteCount({ g }: { g: GameState }) {
       <div className={`pl-verdict ${passes ? 'is-pos' : 'is-neg'}`} role="status">
         {passes ? `Passes by ${margin}.` : v.yes === v.no ? 'Tied, which counts as defeat.' : `Falls by ${margin}.`}
       </div>
+      {after}
       <ul className="pl-blocs">
         {rows.map((r) => {
           const b = v.blocs?.[r.key];
