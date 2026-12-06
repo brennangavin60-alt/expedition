@@ -12,6 +12,7 @@ import { Flag, PartyChip } from '../../ui/emblems';
 import { Icon } from '../../ui/Icon';
 import { Button, Empty, Spinner, Tag, Ticker } from '../../ui/kit';
 import { StvCountView } from '../../features/elections/StvCount';
+import { systemContext } from '../../game/systems';
 import type { ElectionResultX } from '../../engine/elections';
 import './election.css';
 
@@ -151,6 +152,7 @@ function loadFlavour(g: GameState, r: ElectionResult): Promise<Flavour> {
     player_party: playerParty(g).name,
     player_seat: seat ? { name: seat.name, won: r.playerWonSeat } : null,
     constituencies: notable,
+    ...campaignFacts(g, r),
   };
   const p = withFallback(
     () => api<Flavour>('/flavour/election', body),
@@ -619,4 +621,22 @@ function StvSection({ g, r, declared }: { g: GameState; r: ElectionResultX; decl
       <StvCountView key={shown.id} count={counts[shown.id]} parties={g.parties} autoPlay label={shown.isPlayer ? `Your constituency · ${shown.name}` : shown.name} />
     </section>
   );
+}
+
+/** What the player promised, how long the counts ran and how it went, so the desk's commentary can use it. */
+function campaignFacts(g: GameState, r: ElectionResult) {
+  const ctx = systemContext(g) as Record<string, unknown>;
+  const stv = (r as ElectionResultX).stv;
+  const counts = stv
+    ? Object.entries(stv)
+        .map(([id, c]) => ({ name: r.constituencies.find((x) => x.id === id)?.name ?? id, counts: c.stages.length, seats: c.seats, decided_on_transfers: c.stages.length > 3 }))
+        .sort((a, b) => b.counts - a.counts)
+        .slice(0, 3)
+    : undefined;
+  return {
+    broken_promises: ctx.broken_promises,
+    kept_promises: ctx.kept_promises,
+    flip_flop_attacks: ctx.flip_flop_attacks,
+    longest_counts: counts,
+  };
 }
