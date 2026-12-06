@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { useSettings } from '../game/settings';
 import { Icon, type IconName } from './Icon';
@@ -129,7 +130,8 @@ export function Modal({ open, onClose, title, children, width = 640, footer }: {
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // portalled: the shell's blurred dock is a containing block for fixed children
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose?.()}>
       <div className="modal" style={{ maxWidth: width }} role="dialog" aria-modal>
         {(title || onClose) && (
@@ -141,7 +143,8 @@ export function Modal({ open, onClose, title, children, width = 640, footer }: {
         <div className="modal-body">{children}</div>
         {footer && <footer className="modal-foot">{footer}</footer>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
