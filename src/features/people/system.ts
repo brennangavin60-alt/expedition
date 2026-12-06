@@ -3,7 +3,8 @@ import { addEffect, addGroupDeltas, addScandal, registerSystem } from '../../gam
 import type { GameState } from '../../game/state';
 import { update, useStore } from '../../game/store';
 import { writeCitizenUpdates } from './ai';
-import { advanceCitizens, cashFormatter, fallbackText, initialCitizens, moodLabel } from './citizens';
+import { advanceCitizens, cashFormatter, initialCitizens, moodLabel } from './citizens';
+import { fallbackText } from './text';
 import { failuresForContext, initDelivery, registerProgrammes, syncOverruns } from './delivery';
 import { activeStories, directorOf, initDirector, prepareYear } from './director';
 import type { CitizensState } from './types';

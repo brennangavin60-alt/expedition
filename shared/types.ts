@@ -634,6 +634,11 @@ export interface MarketState {
   base?: { policyRate: number; notch: number; bias: number; yield: number };
   /** an EU excessive deficit procedure is open */
   edp?: boolean;
+  /** a sovereign default is announced and lands next year; the year of the last one */
+  defaultDue?: boolean;
+  defaultYear?: number;
+  /** an official-sector bailout programme has replaced market borrowing */
+  programme?: boolean;
   /** year of the last bond market panic */
   panicYear?: number;
   /** last rating move and what drove it */
