@@ -5,6 +5,7 @@ import { project } from '../../engine/economy';
 import type { GameState } from '../../game/state';
 import { Bar, LineChart, Sparkline, type Series } from '../../ui/charts';
 import { Delta, Tabs, Ticker } from '../../ui/kit';
+import { WhyButton, WhyProvider } from '../../ui/why';
 import './gov.css';
 
 export function fmtInd(k: IndicatorKey, v: number) {
@@ -35,8 +36,9 @@ export function IndicatorCard({ g, k, from, onClick, active }: { g: GameState; k
   const prev = hist.length >= 2 ? hist[hist.length - 2] : hist[0] ?? g.indicators[k];
   const now = g.indicators[k];
   const proj = useProjection(g, 3);
-  return (
-    <button className={`gv-ind ${active ? 'is-active' : ''}`} onClick={onClick} type="button">
+  const last = g.history[g.history.length - 1];
+  const body = (
+    <>
       <div className="spread">
         <span className="eyebrow">{m.label}</span>
         <span className="faint gv-unit">{unitLabel(k)}</span>
@@ -48,17 +50,32 @@ export function IndicatorCard({ g, k, from, onClick, active }: { g: GameState; k
         <Sparkline data={hist.slice(-8)} width={92} height={30} color={active ? 'var(--accent)' : 'var(--text-2)'} projection={proj.map((p) => ({ lo: p.lo[k], hi: p.hi[k], mid: p.mid[k] }))} />
       </div>
       <Delta value={now - prev} good={m.good} decimals={m.decimals} suffix={m.unit === '%' ? ' pts' : ''} />
+    </>
+  );
+  // a plain card with a "Why?" breakdown of last year's change, unless the card is a selector
+  if (!onClick && last?.causes?.[k]?.length) {
+    return (
+      <WhyButton k={k} year={last.year} causes={last.causes} from={prev} to={now} className="gv-ind">
+        {body}
+      </WhyButton>
+    );
+  }
+  return (
+    <button className={`gv-ind ${active ? 'is-active' : ''}`} onClick={onClick} type="button">
+      {body}
     </button>
   );
 }
 
 export function IndicatorGrid({ g, fromMap, selected, onSelect }: { g: GameState; fromMap?: Partial<Record<IndicatorKey, number>>; selected?: IndicatorKey; onSelect?: (k: IndicatorKey) => void }) {
   return (
-    <div className="grid g-4 gv-ind-grid">
-      {INDICATOR_KEYS.map((k) => (
-        <IndicatorCard key={k} g={g} k={k} from={fromMap?.[k]} active={selected === k} onClick={onSelect ? () => onSelect(k) : undefined} />
-      ))}
-    </div>
+    <WhyProvider>
+      <div className="grid g-4 gv-ind-grid">
+        {INDICATOR_KEYS.map((k) => (
+          <IndicatorCard key={k} g={g} k={k} from={fromMap?.[k]} active={selected === k} onClick={onSelect ? () => onSelect(k) : undefined} />
+        ))}
+      </div>
+    </WhyProvider>
   );
 }
 

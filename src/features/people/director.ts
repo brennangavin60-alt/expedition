@@ -85,10 +85,13 @@ function rivalBeat(s: GameState, d: DirectorState, year: number, rng: ReturnType
   if (!r || !s.gov.inPower) return null;
   // the director keeps a rival's ambition rising while the leader is unpopular
   if (rng.chance(0.55)) r.ambition = clamp(r.ambition + (s.approval < 45 ? 4 : s.approval > 58 ? -3 : 1), 0, 100);
-  const reached = r.ambition >= 80 ? 3 : r.ambition >= 65 ? 2 : r.ambition >= 50 ? 1 : 0;
+  // thresholds differ from run to run, so the rise starts at a different time
+  const shift = makeRng(s.seed, 'rival-shift').int(-4, 12);
+  const a = r.ambition - shift;
+  const reached = a >= 80 ? 3 : a >= 65 ? 2 : a >= 50 ? 1 : 0;
   const st = story(d, `story-rival-${r.id}`, () => ({ id: `story-rival-${r.id}`, kind: 'rival', title: `${r.name}'s rise`, summary: `${r.name} is quietly building support.`, stage: 0, startedYear: year, lastBeatYear: year - 1, active: true, ref: r.id }));
   // one step at a time and never in the first year, so the rise is slow
-  if (reached <= st.stage || year - st.lastBeatYear < 2 || s.gov.yearsInPower < 1) return null;
+  if (reached <= st.stage || year - st.lastBeatYear < 2 || s.gov.yearsInPower < 1 || !rng.chance(0.7)) return null;
   const stage = st.stage + 1;
   st.stage = stage;
   st.lastBeatYear = year;
@@ -254,7 +257,7 @@ function callbackBeat(s: GameState, d: DirectorState, year: number, rng: ReturnT
   }
   const st: Storyline = { id: `story-callback-${x.id}`, kind: 'callback', title: `Old decision: ${x.summary.slice(0, 60)}`, summary: `${cap(WORDS[ago])} years on, "${x.summary.slice(0, 70)}" is being judged.`, stage: 1, startedYear: x.year, lastBeatYear: year, active: true, ref: x.id };
   d.storylines.push(st);
-  const said = lowerFirst(x.summary.replace(/^Response to "[^"]*": /, ''));
+  const said = lowerFirst(x.summary.replace(/^Response to "[^"]*": /, '').replace(/\s*\([^)]*\)/g, '').trim());
   return {
     id: `beat-${st.id}`,
     year,
@@ -270,10 +273,10 @@ function callbackBeat(s: GameState, d: DirectorState, year: number, rng: ReturnT
       x.winners.length ? `Who gained: ${x.winners.join('; ')}` : '',
       x.losers.length ? `Who lost: ${x.losers.join('; ')}` : '',
       `Verdict so far: ${positive ? 'it is looking like a good call' : 'it is looking like a mistake'}`,
-      `Open the event with the elapsed time and the decision by name, e.g. "${cap(WORDS[ago])} years after ${said}…"`,
+      `Open the event with the elapsed time and the decision by name, e.g. "${cap(WORDS[ago])} years after the government decided to ${said}…"`,
     ].filter(Boolean),
     hint: {
-      title: `${cap(WORDS[ago])} years on, ${said.slice(0, 60)} is back in the news`,
+      title: `${cap(WORDS[ago])} years on, the decision to ${said.slice(0, 50)} is back in the news`,
       description: `${cap(WORDS[ago])} years after the government chose to ${said.slice(0, 120)}, the results are being counted. ${positive ? 'Supporters say it worked and want credit.' : 'Critics say it has failed and want an apology.'}`,
       choices: [['Defend it', 'Stand by the decision and point to the evidence.'], ['Admit the problems', 'Say what went wrong and what will change.'], ['Move the subject on', 'Refuse to relitigate the past and talk about next year.']],
     },
