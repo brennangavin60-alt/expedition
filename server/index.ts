@@ -51,5 +51,6 @@ if (process.env.NODE_ENV === 'production' && fs.existsSync(dist)) {
   app.get(/^(?!\/api).*/, (_req, res) => res.sendFile(path.join(dist, 'index.html')));
 }
 
-const port = Number(process.env.PORT || (process.env.NODE_ENV === 'production' ? 8080 : 8787));
+// In dev the API sits behind Vite's proxy on its own port; hosts often set PORT for the web server, so ignore it there.
+const port = Number(process.env.API_PORT || (process.env.NODE_ENV === 'production' ? process.env.PORT || 8080 : 8787));
 app.listen(port, () => console.log(`[mandate] api listening on :${port}${process.env.OPENAI_API_KEY ? '' : ' (no OPENAI_API_KEY: AI features will use offline fallbacks)'}`));
