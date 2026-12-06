@@ -47,6 +47,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
 
   const cost = async () => {
     setBusy(true);
+    setTimeout(() => document.getElementById("el-costing")?.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }), 60);
     try {
       const r = await costManifesto(g, drafts);
       setSt((s) => ({ ...s, report: r }));
@@ -68,7 +69,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
   return (
     <div className="grid g-main el-grid">
       <div className="col" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow="Step 1" title="Choose your promises" actions={<span className="faint num">{drafts.length} of {MIN_PLEDGES} to {MAX_PLEDGES}</span>}>
+        <Panel eyebrow="Promises" title="Choose your promises" actions={<span className="faint num">{drafts.length} of {MIN_PLEDGES} to {MAX_PLEDGES}</span>}>
           <Tabs<Group>
             size="sm"
             value={group}
@@ -102,7 +103,7 @@ export function ManifestoTab({ g, st, setSt }: { g: GameState; st: ManifestoStat
           )}
         </Panel>
 
-        <Panel eyebrow="Step 2" title="Costed by the fiscal council" actions={report && st.report ? <Tag tone={st.report.offline ? 'neutral' : 'accent'}>{st.report.offline ? 'Budget model only' : 'Council estimate'}</Tag> : undefined}>
+        <Panel id="el-costing" eyebrow="Costing" title="Costed by the fiscal council" actions={report && st.report ? <Tag tone={st.report.offline ? 'neutral' : 'accent'}>{st.report.offline ? 'Budget model only' : 'Council estimate'}</Tag> : undefined}>
           {drafts.length === 0 ? (
             <p className="muted">Add at least {MIN_PLEDGES} promises and the council will cost them against current revenue.</p>
           ) : (
@@ -257,9 +258,9 @@ function GapBar({ g, report }: { g: GameState; report: CouncilReport }) {
   return (
     <div className="el-gap" role="img" aria-label={`Deficit today ${now.toFixed(1)} percent of GDP. With the package ${report.implied_deficit.toFixed(1)} percent. Ceiling ${ceiling.toFixed(1)} percent.`}>
       <div className="spread el-gap-top">
-        <span className="eyebrow">Borrowing, % of GDP</span>
+        <span className="eyebrow">Budget balance, % of GDP</span>
         <span className="num">
-          {now.toFixed(1)} today to {report.implied_deficit.toFixed(1)} with the package
+          {balanceWord(now)} today, {balanceWord(report.implied_deficit)} with the package
         </span>
       </div>
       <div className="el-gap-track">
@@ -284,3 +285,5 @@ function GapBar({ g, report }: { g: GameState; report: CouncilReport }) {
     </div>
   );
 }
+
+const balanceWord = (v: number) => (v < 0 ? `surplus ${Math.abs(v).toFixed(1)}` : `deficit ${v.toFixed(1)}`);

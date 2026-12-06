@@ -43,7 +43,9 @@ export function economicMood(prev: Indicators, next: Indicators, prevB: Budget, 
   const ds = (k: keyof Budget['spending']) => nextB.spending[k] - prevB.spending[k];
   const dt = (k: keyof Budget['taxes']) => nextB.taxes[k] - prevB.taxes[k];
   const inflPain = Math.max(0, next.inflation - 3) * 0.6 + d('inflation') * 0.5;
-  const generic = d('gdp_growth') * 0.6 - d('unemployment') * 1.4 - inflPain;
+  // voters judge levels as well as changes: sustained strong growth and low unemployment keep paying, a slump keeps costing
+  const level = 0.15 * (next.gdp_growth - 2) - 0.25 * (next.unemployment - base.unemployment);
+  const generic = d('gdp_growth') * 0.6 - d('unemployment') * 1.4 - inflPain + level;
   return {
     young: generic * 0.6 - d('unemployment') * 0.8 - d('emigration') * 0.5 - Math.max(0, next.house_prices - 4) * 0.25 + ds('housing') * 4 + ds('education') * 2,
     pensioners: generic * 0.5 - inflPain * 0.8 + ds('welfare') * 2.5 + ds('health') * 3 - dt('vat') * 0.6,
@@ -70,7 +72,7 @@ export interface ApprovalUpdate {
 /** Annual group approval update: decisions + economy + scandal, pulled gently back to the partisan resting point. */
 export function updateGroups(u: ApprovalUpdate): Record<GroupKey, number> {
   const out = {} as Record<GroupKey, number>;
-  const fatigue = u.yearsInPower > 1 ? Math.min(3, 0.8 * (u.yearsInPower - 1)) : 0;
+  const fatigue = u.yearsInPower > 1 ? Math.min(2.4, 0.6 * (u.yearsInPower - 1)) : 0;
   for (const g of GROUP_KEYS) {
     const rest = restingApproval(u.party, g, u.ratings, u.lean) - fatigue * 2;
     const dec = clamp(u.decisionDeltas[g] ?? 0, -15, 15);
