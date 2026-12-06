@@ -655,6 +655,15 @@ export interface TradePartner {
   tradeShare: number;
   /** character id of their (fictional) leader */
   leaderId?: string;
+  /** the player's country is a member of this bloc (EU, EEC) */
+  member?: boolean;
+  /** exports to this partner as % of the player's GDP */
+  exposure?: number;
+  /** relationship at the start, the reference for trade effects */
+  baseline?: number;
+  /** one line on what is live with this partner right now */
+  issue?: string;
+  history?: { year: number; relationship: number }[];
 }
 
 export type PressureKind = 'union' | 'business' | 'farmers' | 'ngo' | 'church' | 'community';
@@ -668,6 +677,20 @@ export interface PressureGroup {
   /** -100 hostile .. 100 supportive */
   mood: number;
   demands: string[];
+  /** voter groups the organisation speaks for */
+  speaksFor?: GroupKey[];
+  /** home region, where it is strongest */
+  regionId?: string;
+  /** machine-readable form of `demands`, checked against the budget each year */
+  asks?: { text: string; key: string; dir: 'up' | 'down' | 'hold'; met?: boolean }[];
+  /** what moved the mood this year, labelled */
+  reasons?: { label: string; value: number }[];
+  /** the organisation saying its demands in its own words (AI, optional) */
+  voice?: string;
+  /** year the demands were last refreshed */
+  demandsYear?: number;
+  /** the player met them this year */
+  metYear?: number;
 }
 
 export interface Protest {
@@ -680,6 +703,8 @@ export interface Protest {
   /** thousands of people */
   size: number;
   active: boolean;
+  /** why it happened and what it cost, one line */
+  detail?: string;
 }
 
 export interface Donation {
@@ -691,6 +716,11 @@ export interface Donation {
   /** what the donor wants */
   interest: string;
   exposed?: boolean;
+  status?: 'offered' | 'accepted' | 'declined';
+  /** machine-readable favour: a budget line moved a given way, or words in a decision */
+  favour?: { kind: 'tax' | 'spend' | 'words'; key: string; dir: 'up' | 'down'; words?: string };
+  /** year of the exposure, if any */
+  exposedYear?: number;
 }
 
 export interface Referendum {
@@ -704,6 +734,24 @@ export interface Referendum {
   /** latest yes share among decided voters, % */
   yesPoll: number;
   result?: { yes: number; turnout: number; passed: boolean };
+  /** campaign settings chosen by the player */
+  intensity?: 0 | 1 | 2;
+  message?: string;
+  /** neutral restatement of the question and the case each side makes */
+  framing?: string;
+  arguments?: { yes: string[]; no: string[] };
+  /** yes share by region, filled with the result */
+  byRegion?: Record<string, number>;
+  /** labelled pieces behind the result, yes-share points */
+  drivers?: { label: string; value: number }[];
+  /** constitutional amendment or treaty ratification that had to go to the people */
+  topic?: 'constitution' | 'treaty' | 'player';
+  /** how the question reads on each belief axis (what a yes vote moves towards) and the lines the player can campaign on */
+  model?: {
+    stance: Partial<Record<BeliefKey, number>>;
+    salience: Partial<Record<BeliefKey, number>>;
+    messages: { id: string; label: string; line: string; appeals: GroupKey[] }[];
+  };
 }
 
 export interface Achievement {

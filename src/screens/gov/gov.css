@@ -220,3 +220,14 @@
 @keyframes gv-land { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 .gv-reveal { animation: gv-land 380ms var(--ease) both; }
 @media (prefers-reduced-motion: reduce) { .gv-reveal { animation: none; } }
+
+/* results: headlines, fade-ins, sticky next-year bar */
+.gv-heads { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--r-2); background: var(--bg-2); }
+.gv-head { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 19px; line-height: 1.25; letter-spacing: -0.01em; }
+@keyframes gv-fade-in { from { opacity: 0; } to { opacity: 1; } }
+.gv-fade { animation: gv-fade-in 320ms var(--ease) both; }
+.gv-paper-skel { min-height: 380px; }
+.gv-paper-skel .skeleton { background: color-mix(in srgb, var(--paper-ink) 14%, transparent); }
+.gv-sticky-cta { position: sticky; bottom: 12px; z-index: 5; display: flex; align-items: center; justify-content: flex-end; gap: 16px; padding: 10px 14px; border: 1px solid var(--line-2); border-radius: var(--r-2); background: var(--bg-2); box-shadow: var(--shadow); }
+@media (max-width: 560px) { .gv-sticky-cta .muted { display: none; } .gv-sticky-cta { justify-content: stretch; } .gv-sticky-cta .btn { flex: 1; } }
+@media (prefers-reduced-motion: reduce) { .gv-fade { animation: none; } }
