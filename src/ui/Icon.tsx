@@ -46,6 +46,8 @@ const PATHS: Record<string, string> = {
   plus: 'M10 4v12M4 10h12',
   minus: 'M4 10h12',
   map: 'M3 5.5l4.5-2 5 2 4.5-2v11l-4.5 2-5-2-4.5 2zM7.5 3.5v11M12.5 5.5v11',
+  volume: 'M3.5 8v4h3l4 3.5v-11L6.5 8zM13.5 7.5a3.5 3.5 0 010 5M15.5 5a6.5 6.5 0 010 10',
+  mute: 'M3.5 8v4h3l4 3.5v-11L6.5 8zM14 8l4 4M18 8l-4 4',
   dot: 'M10 11a1 1 0 100-2 1 1 0 000 2z',
 };
 
