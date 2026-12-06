@@ -4,6 +4,9 @@ import { BELIEF_KEYS, BELIEF_LABELS } from '../../../shared/types';
 import { HISTORICAL } from '../../data/countries';
 import { enrichWorld } from '../../game/enrich';
 import { useStore } from '../../game/store';
+import { useSettings } from '../../game/settings';
+import { DIFFICULTY } from '../../game/systems';
+import type { Difficulty } from '../../../shared/types';
 import { BACKGROUNDS, newGame } from '../../game/world';
 import type { StartMode } from '../../game/state';
 import { Flag, PartyChip, PartyLogo } from '../../ui/emblems';
@@ -89,12 +92,13 @@ function ModeStep({ mode, onPick, onNext }: { mode: StartMode | null; onPick: (m
   );
 }
 
-export function SetupFlow() {
+export function SetupFlow({ onBackToTitle }: { onBackToTitle?: () => void } = {}) {
   const { theme, setTheme } = useStore();
   const [step, setStep] = useState<Step>('mode');
   const [draft, setDraft] = useState<Draft>(initialDraft);
   const [custom, setCustom] = useState<CustomDraft>(() => ({ settings: defaultSettings(), country: null, offline: false }));
   const [starting, setStarting] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty>(() => useSettings.getState().difficulty);
 
   const mode = draft.mode;
   const career = mode === 'career';
@@ -155,6 +159,10 @@ export function SetupFlow() {
         partyId: career && draft.path === 'join' ? draft.partyId ?? best : undefined,
         newParty: career && draft.path === 'found' ? { name: np.name.trim(), short: np.short, color: np.color, logo: { ...np.logo, initials: np.logo.initials || np.short.slice(0, 3) }, manifesto: np.manifesto.trim() } : undefined,
       });
+      const st = useSettings.getState();
+      game.difficulty = difficulty;
+      game.tutorial = { done: st.tutorialDone || !st.tutorial, step: 0 };
+      st.set({ difficulty });
       useStore.getState().start(game);
       void enrichWorld();
     } catch (e) {
@@ -167,7 +175,7 @@ export function SetupFlow() {
   return (
     <div className="sx">
       <header className="sx-top">
-        {step === 'mode' ? <span /> : <Brand />}
+        {step === 'mode' ? onBackToTitle ? <Button variant="ghost" size="sm" icon="back" onClick={onBackToTitle}>Title screen</Button> : <span /> : <Brand />}
         {step !== 'mode' && <Stepper steps={steps} current={step} />}
         <Button variant="ghost" size="sm" icon={theme === 'dark' ? 'sun' : 'moon'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')} aria-label="Toggle theme" />
       </header>
@@ -189,13 +197,13 @@ export function SetupFlow() {
         )}
         {step === 'you' && mode && draft.country && <PoliticianStep draft={draft} country={draft.country} mode={mode} onChange={patchPlayer} onBack={back} onNext={next} />}
         {step === 'party' && draft.country && <PathStep draft={draft} country={draft.country} onChange={patch} onBack={back} onNext={next} />}
-        {step === 'confirm' && mode && draft.country && <Confirm draft={draft} country={draft.country} mode={mode} onBack={back} onBegin={begin} starting={starting} />}
+        {step === 'confirm' && mode && draft.country && <Confirm draft={draft} country={draft.country} mode={mode} onBack={back} onBegin={begin} starting={starting} difficulty={difficulty} onDifficulty={setDifficulty} />}
       </main>
     </div>
   );
 }
 
-function Confirm({ draft, country, mode, onBack, onBegin, starting }: { draft: Draft; country: Country; mode: StartMode; onBack: () => void; onBegin: () => void; starting: boolean }) {
+function Confirm({ draft, country, mode, onBack, onBegin, starting, difficulty, onDifficulty }: { draft: Draft; country: Country; mode: StartMode; onBack: () => void; onBegin: () => void; starting: boolean; difficulty: Difficulty; onDifficulty: (d: Difficulty) => void }) {
   const p = draft.player;
   const career = mode === 'career';
   const founding = career && draft.path === 'found';
@@ -276,6 +284,17 @@ function Confirm({ draft, country, mode, onBack, onBegin, starting }: { draft: D
           )}
         </Panel>
       </div>
+
+      <Panel eyebrow="How hard" title="Difficulty" pad>
+        <div className="sx-diffs" role="radiogroup" aria-label="Difficulty">
+          {(Object.keys(DIFFICULTY) as Difficulty[]).map((d) => (
+            <button key={d} type="button" role="radio" aria-checked={difficulty === d} className={`sx-card sx-card-sm ${difficulty === d ? 'is-on' : ''}`} onClick={() => onDifficulty(d)}>
+              <strong>{DIFFICULTY[d].label}</strong>
+              <span className="muted">{DIFFICULTY[d].blurb}</span>
+            </button>
+          ))}
+        </div>
+      </Panel>
 
       <StepFoot
         onBack={onBack}
