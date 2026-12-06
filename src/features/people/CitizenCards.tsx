@@ -164,7 +164,7 @@ export function CitizensRow() {
       <div className="col" style={{ gap: 12 }}>
         <div className="pp-row" role="group" tabIndex={0} aria-label="Five citizens, scroll sideways on a small screen">
           {rows.map((x, i) => (
-            <CitizenCard key={x.c.id} c={x.c} log={x.log} year={r.year} delay={900 + i * 140} animate={fresh} />
+            <CitizenCard key={x.c.id} c={x.c} log={x.log} year={r.year} delay={600 + i * 120} animate={fresh} />
           ))}
         </div>
         <p className="pp-foot">
