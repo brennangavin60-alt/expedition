@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { councilVoteNow } from '../../features/scenes/council';
 import {
   ACTIONS,
   PLATFORMS,
@@ -518,6 +519,8 @@ function IssuePanel({ g, issue, busy, onResult }: { g: GameState; issue: NonNull
   const [own, setOwn] = useState('');
   const pick = async (optionId?: string) => {
     const r = await resolveLocalIssue(issue.id, optionId ? { optionId } : { text: own });
+    // a councillor's position goes to a vote in the council chamber
+    if (r) councilVoteNow(issue, r.tone);
     onResult(r);
     setOwn('');
   };

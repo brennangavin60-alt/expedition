@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { routeAfterContest } from '../../game/career';
 import { core } from '../../game/coreState';
+import { useHoldConfidence } from '../../features/scenes/chamber/division';
 import { acknowledgeConfidence } from '../../game/flow';
 import { playerParty } from '../../game/selectors';
 import { update, useGame } from '../../game/store';
@@ -110,7 +111,9 @@ export function ContestModal() {
 export function ConfidenceModal() {
   const g = useGame();
   const r = g ? core(g).confidence : undefined;
-  if (!r || !g) return null;
+  // the chamber counts the vote first; the result follows once it has landed
+  const hold = useHoldConfidence(g);
+  if (!r || !g || hold) return null;
   const margin = Math.abs(r.yes - r.no);
   return (
     <Modal
