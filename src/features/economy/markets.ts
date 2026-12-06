@@ -144,6 +144,18 @@ function preStep(s: GameState, ctx: YearCtx) {
   const m = s.markets;
   if (!m.base) initMarkets(s);
   const mult = diff(s).market;
+  // a default announced last year lands now: creditors take a loss, the economy takes a hit, the rating restarts low
+  if (m.defaultDue) {
+    m.defaultDue = false;
+    m.defaultYear = ctx.year;
+    addEffect(ctx, 'debt_to_gdp', -round(0.35 * ctx.before.debt_to_gdp, 1), 'Debt restructuring: creditors take a 35% loss', 'event');
+    addEffect(ctx, 'gdp_growth', -2.5, 'Default and banking crisis', 'event');
+    m.notch = 17;
+    m.rating = ratingOf(17);
+    m.outlook = 'stable';
+    bump(s, 'defaults');
+    ctx.notes.push(`${s.country.name} has restructured its debt. Creditors took a 35% loss and banks are shut for days.`);
+  }
   const rng = makeRng(s.seed, `panic-${ctx.year}`);
   const stress = panicStress(s, ctx.before);
   const panic = stress > 0 && rng.chance(clamp(0.45 * stress * mult, 0, 0.65));
@@ -160,6 +172,24 @@ function preStep(s: GameState, ctx: YearCtx) {
     addEffect(ctx, 'deficit', round(ch.panic, 2), 'Bond market panic: emergency borrowing costs', 'event');
     addEffect(ctx, 'gdp_growth', round(-0.5 * Math.min(1.4, mult), 2), 'Bond market sell-off hits investment', 'event');
     ctx.notes.push(`Bond market panic. Investors demanded about 1.5 points more to hold ${s.country.name}'s debt.`);
+  }
+  // below investment grade, credit tightens and growth suffers; a weak currency also lifts prices
+  const junk = Math.max(0, (m.notch ?? 0) - 9);
+  const bank = bankFor(s.country);
+  // shut out of the markets, a country borrows from official lenders at below-market rates, on conditions
+  const programme = (m.notch ?? 0) >= (bank.eurozone ? 12 : 13) && !bank.reserve;
+  if (programme && !m.programme) ctx.notes.push(`Markets will no longer lend at a price the country can pay. ${bank.eurozone ? 'The EU and IMF' : 'The IMF'} step in with a programme, on conditions.`);
+  m.programme = programme;
+  if (programme) {
+    const pic = fiscalPicture(s.country, ctx.budget, ctx.before, recurringOf(s));
+    const excess = Math.max(0, pic.interest - (ctx.before.debt_to_gdp * s.country.interestRate * 0.7) / 100);
+    const relief = Math.min(12, excess * (bank.eurozone ? 0.8 : 0.5));
+    if (relief >= 0.05) addEffect(ctx, 'deficit', -round(relief, 2), `${bank.eurozone ? 'EU-IMF' : 'IMF'} programme: loans below market rates`, 'system');
+  }
+  if (junk > 0) {
+    const k = (bank.reserve ? 0.5 : 1) * (programme ? 0.6 : 1) * Math.min(1.4, mult);
+    addEffect(ctx, 'gdp_growth', round(-Math.min(3, 0.3 * junk) * k, 2), `Lost market confidence at a ${rating} rating: credit is tight`, 'system');
+    if (junk >= 4 && !bank.reserve && !bank.eurozone) addEffect(ctx, 'inflation', round(Math.min(3, 0.35 * junk) * k, 2), 'Weak currency pushes up import prices', 'system');
   }
   // rate rises and falls pass through to mortgages and investment
   const hist = m.history;
@@ -197,6 +227,11 @@ function postStep(s: GameState, ctx: YearCtx) {
   m.notch = stepNotch(prevNotch, target);
   m.rating = ratingOf(m.notch);
   m.outlook = target - m.notch >= 0.5 ? 'negative' : target - m.notch <= -0.6 ? 'positive' : 'stable';
+  if (m.notch >= 19 && ind.debt_to_gdp > 90 && !m.defaultDue && !(m.defaultYear && ctx.year - m.defaultYear < 6)) {
+    m.defaultDue = true;
+    ctx.notes.push('The government cannot meet its debt payments. Creditors have been told to expect a restructuring next year.');
+  }
+  if (m.defaultYear === ctx.year) adjustApproval(s, ctx, -4, 'Sovereign default');
   if (m.notch !== prevNotch) {
     const was = RATINGS[prevNotch];
     const prevParts = fundamentalParts(ctx.before, bank.reserve);
@@ -214,6 +249,7 @@ function postStep(s: GameState, ctx: YearCtx) {
     if (!worse && m.lastChange.reasons.length === 0) m.lastChange.reasons = ['stronger public finances'];
   }
   if (panic) adjustApproval(s, ctx, -Math.min(2, 1 * mult), 'Bond market panic');
+  if (m.programme) adjustApproval(s, ctx, -1, 'Bailout programme conditions');
 
   // EU rules
   if (m.fiscalRules) {
