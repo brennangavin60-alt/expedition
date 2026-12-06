@@ -11,6 +11,8 @@ import { addNews, remember } from './common';
 import { approvalCauses, indicatorCauses, type Labelled } from './causes';
 import { newYearCtx, runAfterSign, runNewYear, runPost, runPre } from './systems';
 import type { CauseKind } from '../../shared/types';
+import { defeatAftermath, ensureGovernment, settleCoalitionAndParty, tally, votePasses, whipNote } from '../features/parliament/engine';
+import { currentRound } from '../features/parliament/state';
 
 // ------------------------------------------------------------------ events
 
@@ -208,30 +210,6 @@ export function coalitionPartners(g: GameState) {
   return g.gov.governing.filter((id) => id !== g.playerPartyId).map((id) => ({ party: g.parties.find((p) => p.id === id)!, leader: g.characters.find((c) => c.partyId === id && c.active && c.role !== 'journalist') }));
 }
 
-function computeVote(g: GameState, stances: Record<string, 'yes' | 'no' | 'abstain'>, breaches: string[]): Preflight['vote'] {
-  let yes = 0;
-  let no = 0;
-  let abstain = 0;
-  const byParty: Preflight['vote']['byParty'] = {};
-  const own = g.gov.seats[g.playerPartyId] ?? 0;
-  // backbench rebellion grows when the party is restless
-  const rebels = Math.round(own * clamp((55 - g.gov.partyUnity) / 250, 0, 0.12));
-  for (const p of g.parties) {
-    const seats = g.gov.seats[p.id] ?? 0;
-    if (!seats) continue;
-    let st = stances[p.id] ?? (g.gov.governing.includes(p.id) ? 'yes' : 'no');
-    if (p.id === g.playerPartyId) st = 'yes';
-    if (breaches.includes(p.id)) st = 'no';
-    byParty[p.id] = st;
-    const n = p.id === g.playerPartyId ? seats - rebels : seats;
-    if (st === 'yes') yes += n;
-    else if (st === 'no') no += n;
-    else abstain += n;
-  }
-  no += rebels;
-  return { yes, no, abstain, byParty, rebels };
-}
-
 export async function runPreflight(): Promise<void> {
   const g = getGame();
   const pending = pendingDecisions(g);
@@ -259,8 +237,8 @@ export async function runPreflight(): Promise<void> {
       party_stances: {},
     }),
   );
-  const breaches = data.coalition.filter((c) => c.red_line_breached).map((c) => c.party_id);
   update((s) => {
+    ensureGovernment(s);
     // free-text budget changes are folded into the draft budget so the panel shows them
     for (const d of data.decisions) {
       for (const bc of d.budget_changes) {
@@ -268,12 +246,19 @@ export async function runPreflight(): Promise<void> {
         else if (['income_tax', 'corporate_tax', 'vat'].includes(bc.key)) s.draft.budget.taxes[bc.key as TaxKey] = clamp(round(bc.value, 1), 0, 75);
       }
     }
-    s.gov.preflight = {
+    const vr = currentRound(s);
+    const pf: Preflight = {
       decisions: data.decisions.map((d) => ({ summary: d.summary, direction: d.direction, cost_bn: d.cost_bn })),
       advisors: data.advisors,
       coalition: data.coalition.map((c) => ({ partyId: c.party_id, demand: c.demand, redLineBreached: c.red_line_breached })),
-      vote: computeVote(s, data.party_stances, breaches),
+      stances: data.party_stances,
+      forced: vr.forced,
+      overruled: [...vr.overruled],
+      vote: { yes: 0, no: 0, abstain: 0, byParty: {}, rebels: 0 },
     };
+    s.gov.preflight = pf;
+    pf.vote = tally(s, pf);
+    pf.advisors.party_whip = whipNote(s, pf.advisors.party_whip);
     s.gov.step = 'review';
   });
   if (offline) addNewsOffline();
@@ -327,7 +312,7 @@ export async function signIntoLaw(): Promise<void> {
   const decisions = finalDecisions(g);
   const opp = oppositionLeader(g);
   const vote = g.gov.preflight?.vote;
-  const defeated = !!vote && vote.yes < majorityNeeded(g) && vote.yes <= vote.no;
+  const defeated = !!vote && !votePasses(vote);
 
   let analysis: AnalyseResponse;
   if (decisions.length && !defeated) {
@@ -479,11 +464,11 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
       flatHits.push({ label: 'Backing a minister accused of corruption', value: 2, kind: 'event' });
     }
     if (defeated) {
-      scandalHit += 3;
-      flatHits.push({ label: 'Budget defeated in parliament', value: 3, kind: 'politics' });
+      scandalHit += 1.5;
+      flatHits.push({ label: 'Budget defeated in parliament', value: 1.5, kind: 'politics' });
       s.player.ratings.competence = clamp(s.player.ratings.competence - 5, 5, 95);
       notes.push('Your budget was defeated in parliament. Last year\'s budget rolls over and the opposition smells blood.');
-      s.gov.confidenceDue = true;
+      notes.push(...defeatAftermath(s));
     }
     const mood = economicMood(before, after, prevBudget, budget, s.country.baseline);
     const pp = playerParty(s);
@@ -512,10 +497,7 @@ function applyYear(a: AnalyseResponse, decisions: PendingDecision[], defeated: b
     }
 
     // 8. coalition and party
-    const breaches = s.gov.preflight?.coalition.filter((c) => c.redLineBreached) ?? [];
-    s.gov.coalitionStability = clamp(s.gov.coalitionStability + (breaches.length ? -22 * breaches.length : 4), 0, 100);
-    s.gov.partyUnity = clamp(s.gov.partyUnity + (s.approval - 40) * 0.25 - (s.gov.preflight?.vote.rebels ?? 0) * 0.3, 5, 95);
-    for (const c of rivals(s)) c.ambition = clamp(c.ambition + (s.approval < 35 ? 6 : -2), 0, 100);
+    notes.push(...settleCoalitionAndParty(s, defeated));
 
     // 8b. other systems react to the year's outcome
     runPost(s, ctx);
