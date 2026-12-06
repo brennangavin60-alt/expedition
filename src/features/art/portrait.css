@@ -1,0 +1,59 @@
+@import '@fontsource/big-shoulders-display/800.css';
+/* One treatment for every portrait: navy-to-colour duotone, halftone dots, thin colour border. */
+.portrait {
+  --pt-bg: #070b14;
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: var(--pt-size);
+  height: var(--pt-size);
+  border-radius: 22%;
+  overflow: hidden;
+  isolation: isolate;
+  background: linear-gradient(160deg, var(--pt-color), var(--pt-bg) 90%);
+  border: 1px solid color-mix(in srgb, var(--pt-color) 70%, transparent);
+  box-shadow: 0 0 calc(var(--pt-size) * 0.25) -4px color-mix(in srgb, var(--pt-color) 55%, transparent);
+  vertical-align: middle;
+}
+.portrait-mono {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  font-family: 'Big Shoulders Display', 'IBM Plex Mono', sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  color: #fff;
+  mix-blend-mode: overlay;
+  text-shadow: 0 0 12px color-mix(in srgb, var(--pt-color) 60%, transparent);
+  transition: opacity 0.4s;
+}
+.portrait.is-photo .portrait-mono { opacity: 0; }
+/* the grey photo supplies brightness, the colour gradient behind it supplies the duotone */
+.portrait-img {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.2) brightness(0.95);
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.portrait.is-photo .portrait-img { opacity: 1; }
+.portrait-dots {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background-image: radial-gradient(circle at center, rgba(7, 11, 20, 0.5) 0 26%, transparent 30%);
+  background-size: max(3px, calc(var(--pt-size) / 22)) max(3px, calc(var(--pt-size) / 22));
+  mix-blend-mode: multiply;
+}
+@media (prefers-reduced-motion: reduce) {
+  .portrait-img, .portrait-mono { transition: none; }
+}
