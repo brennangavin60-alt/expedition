@@ -77,7 +77,7 @@
 .swatch { width: 8px; height: 8px; border-radius: 1px; display: inline-block; flex: none; }
 
 /* ---------- tabs */
-.tabs { display: inline-flex; gap: 2px; border-bottom: 1px solid var(--line); width: 100%; }
+.tabs { display: inline-flex; gap: 2px; border-bottom: 1px solid var(--line); width: 100%; overflow-x: auto; scrollbar-width: none; }
 .tab {
   background: none;
   border: none;
