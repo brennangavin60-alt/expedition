@@ -1,0 +1,56 @@
+/* Parliament, cabinet and political capital. Classes are prefixed pl-. */
+.pl-small { font-size: 12.5px; line-height: 1.45; }
+.pl-big { font-size: 28px; font-weight: 500; line-height: 1.1; }
+
+.pl-capital { display: flex; flex-direction: column; gap: 8px; }
+.pl-costs { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; font-size: 13px; color: var(--text-2); }
+.pl-costs .num { color: var(--text); text-align: right; }
+.pl-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.pl-log li { display: flex; gap: 10px; align-items: baseline; }
+.pl-log .num { min-width: 34px; }
+
+.pl-tally { display: flex; gap: 28px; }
+.pl-verdict { padding: 8px 12px; border-radius: var(--r-2); border: 1px solid var(--line); font-weight: 600; font-size: 14px; }
+.pl-verdict.is-pos { border-color: var(--pos); color: var(--pos); background: var(--pos-soft); }
+.pl-verdict.is-neg { border-color: var(--neg); color: var(--neg); background: var(--neg-soft); }
+.pl-blocs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.pl-split { display: flex; height: 6px; margin: 4px 0; background: var(--bg-4); border-radius: 2px; overflow: hidden; }
+.pl-split i { display: block; height: 100%; }
+.pl-split .y { background: var(--pos); }
+.pl-split .a { background: var(--line-2); }
+.pl-split .n { background: var(--neg); }
+
+.pl-rebel { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-2); }
+.pl-rebel.is-against { border-color: var(--neg); }
+.pl-rebel.is-won { border-color: var(--pos); }
+.pl-rebel.is-removed { border-style: dashed; border-color: var(--neg); }
+.pl-rebel p { margin: 0; }
+.pl-quote { font-family: var(--font-serif); font-size: 14px; line-height: 1.45; padding-left: 10px; border-left: 2px solid var(--line-2); }
+.pl-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.pl-deal { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px; border: 1px solid var(--line-2); border-radius: var(--r-2); }
+.pl-plain { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; font-size: 13.5px; }
+.pl-plain li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pl-loyal summary { cursor: pointer; }
+.pl-deals { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+.pl-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.pl-table th { text-align: left; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); font-weight: 600; padding: 4px 8px 6px 0; }
+.pl-table th.num { text-align: right; }
+.pl-table td { padding: 8px 8px 8px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.pl-table td.num { text-align: right; white-space: nowrap; }
+
+.pl-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.pl-stat { display: flex; flex-direction: column; gap: 4px; }
+.pl-candidates { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.pl-candidate { display: flex; gap: 12px; align-items: center; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-2); }
+
+.pl-record { width: 100%; border-collapse: collapse; font-size: 13px; }
+.pl-record td, .pl-record th { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); text-align: left; }
+.pl-record th { border-top: 0; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-3); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .pl-stats { grid-template-columns: 1fr; }
+  .pl-candidate { flex-direction: column; align-items: stretch; }
+  .pl-tally { gap: 18px; }
+  .pl-actions .btn { flex: 1 1 100%; }
+}
