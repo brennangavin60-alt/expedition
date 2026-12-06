@@ -102,7 +102,7 @@ function HistoricalCompare({ g }: { g: GameState }) {
   const f = (v?: number) => (v === undefined ? '\u2013' : v.toFixed(meta.decimals));
   return (
     <Panel eyebrow={`${g.country.name}, ${g.country.startYear} onwards`} title="Your version against what actually happened">
-      <p className="muted" style={{ marginTop: 0 }}>
+      <p className="muted" style={{ marginTop: 0, marginBottom: 14 }}>
         <strong>{h.realLeader}</strong> was in charge. {h.summary}
       </p>
       <div style={{ overflowX: 'auto', marginBottom: 10 }}>
@@ -180,7 +180,7 @@ function RealVersion({ g }: { g: GameState }) {
   const yours = g.indicators;
   return (
     <Panel eyebrow={`The real ${g.country.name}`} title="Your version against the real one">
-      <p className="muted" style={{ marginTop: 0 }}>
+      <p className="muted" style={{ marginTop: 0, marginBottom: 14 }}>
         The real column is the country&apos;s actual figures at the start of the game ({g.country.startYear}). The other column is where your decisions have taken it by {g.year}.
       </p>
       <table className="ec-cmp">

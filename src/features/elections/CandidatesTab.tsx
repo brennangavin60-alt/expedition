@@ -2,12 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { buildConstituencies } from '../../engine/elections';
 import { isStv } from '../../engine/stv';
 import { api, withFallback } from '../../game/api';
-import { fmtMoney } from '../../game/selectors';
 import type { GameState } from '../../game/state';
 import { getGame, update } from '../../game/store';
 import { Icon } from '../../ui/Icon';
 import { Button, Empty, Panel, Tag, toast } from '../../ui/kit';
-import { RECRUIT_COST, buildSlate, candidatePool, electionYear, profileLine, slateViews } from './campaign';
+import { RECRUIT_COST, fmtK, buildSlate, candidatePool, electionYear, profileLine, slateViews } from './campaign';
 import { elSys, readEl } from './state';
 
 const MAX_RUN = 3;
@@ -93,7 +92,7 @@ export function CandidatesTab({ g }: { g: GameState }) {
     <div className="grid g-main el-grid">
       <div className="col" style={{ gap: 'var(--gap)' }}>
         <Panel
-          eyebrow="Step 4"
+          eyebrow="Your slate"
           title="Where you stand and how many run"
           actions={
             <span className="faint num">
@@ -164,7 +163,7 @@ export function CandidatesTab({ g }: { g: GameState }) {
       </div>
 
       <div className="col" style={{ gap: 'var(--gap)' }}>
-        <Panel eyebrow="Recruits" title={`${pool.length} candidate${pool.length === 1 ? '' : 's'}`} actions={<Button size="sm" variant="secondary" disabled={!canRecruit} onClick={recruit}>Recruit one ({fmtMoney(g, RECRUIT_COST / 1000)})</Button>}>
+        <Panel eyebrow="Recruits" title={`${pool.length} candidate${pool.length === 1 ? '' : 's'}`} actions={<Button size="sm" variant="secondary" disabled={!canRecruit} onClick={recruit}>Recruit one ({fmtK(g, RECRUIT_COST)})</Button>}>
           {pool.length === 0 ? (
             <Empty>No one has agreed to stand yet. Recruit from here or from the career screen. Without named candidates, a paper candidate fills each ballot you reach.</Empty>
           ) : (

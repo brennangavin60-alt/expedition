@@ -19,7 +19,7 @@
 .ec-gap.is-surplus .ec-gap-label { color: var(--pos); }
 .ec-bar-note { font-size: 12.5px; padding-left: 86px; }
 .ec-booked { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }
-.ec-why { padding: 6px 8px; margin: -6px -8px; border-radius: var(--r-1); }
+.ec-why { padding: 6px 56px 6px 8px; margin: -6px -8px; border-radius: var(--r-1); }
 
 /* tables */
 .ec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -54,7 +54,8 @@
 .ec-legend i { display: inline-block; width: 14px; height: 0; border-top: 2px solid var(--text-2); vertical-align: middle; margin-right: 5px; }
 .ec-legend i.dashed { border-top-style: dashed; }
 .ec-legend i.band { height: 8px; border: none; background: var(--band); }
-.ec-summary { width: 100%; }
+.ec-summary { width: 100%; min-width: 560px; }
+.ec-summary tbody th { min-width: 170px; }
 .ec-note { font-size: 12.5px; line-height: 1.5; }
 .ec-ai { margin: 0; font-family: var(--font-serif); font-size: 15px; line-height: 1.55; max-width: 72ch; }
 .ec-skel { height: 14px; background: var(--bg-3); border-radius: 2px; margin: 8px 0; }
@@ -106,3 +107,5 @@
 
 .ec-strip { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .ec-strips { gap: 18px 24px; }
+
+.ec-grid { align-items: start; }
