@@ -27,6 +27,13 @@ const whatIfSchema = z.object({
 
 const reactionSchema = z.object({ line: z.string().min(2).max(300) });
 
+const adviceSchema = z.object({
+  advice: z
+    .array(z.object({ key: z.coerce.string(), stance: z.enum(['support', 'caution', 'oppose']).catch('caution'), line: z.coerce.string().catch('') }))
+    .catch([])
+    .transform((a) => a.slice(0, 12)),
+});
+
 /** Routes for the parliament and cabinet feature, under /api/ext/parliament/... */
 export function register(route: RouteFn) {
   route('/parliament/whatif', async (b) =>
@@ -61,6 +68,38 @@ A backbench MP in the head of government's own party answers a whip's approach b
       shape: `{"line":""}`,
       user: b,
       temperature: 0.9,
+    }),
+  );
+
+  route('/parliament/cabinet-line', async (b) =>
+    callJson({
+      task: 'cabinet-line',
+      tier: 'fast',
+      schema: reactionSchema,
+      system: `${STYLE}
+A cabinet reshuffle has just happened. Write ONE line the minister ("minister": personality, voice, faction) says on the spot, in their own voice. Rules:
+- 6 to 22 words. A real person reacting at the cabinet table or on the way out, not a statement.
+- "kind": appointed = taking the post (pleased, wary, or already setting a condition); sacked = leaving it (hurt, cold, or quietly threatening). Their "loyalty" (0-100) and "ambition" (0-100) colour the tone.
+- Mention the department by name only if natural. No clichés, no invented statistics, no exclamation marks.`,
+      shape: `{"line":""}`,
+      user: b,
+      temperature: 0.9,
+    }),
+  );
+
+  route('/parliament/cabinet-advice', async (b) =>
+    callJson({
+      task: 'cabinet-advice',
+      tier: 'fast',
+      schema: adviceSchema,
+      system: `${STYLE}
+The cabinet meets before the head of government signs this year's package ("package"). Each minister in "ministers" gives their advice in ONE short line, in their own voice, from their department's point of view.
+- 8 to 24 words each. Specific to the package and their department. Plain speech, not a briefing note.
+- "stance": support, caution or oppose, consistent with their "lean" (how far the package is from their own views) and "loyalty".
+- Use only figures given in the context. No clichés, no exclamation marks. Return one entry per minister with the same "key".`,
+      shape: `{"advice":[{"key":"finance","stance":"caution","line":""}]}`,
+      user: b,
+      temperature: 0.7,
     }),
   );
 }

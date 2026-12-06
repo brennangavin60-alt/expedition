@@ -13,6 +13,9 @@ interface MapUi {
   dock: DockMode;
   /** bumps to ask the camera to re-frame the whole country */
   reframe: number;
+  /** id of the scene covering the map, if any; the camera dives into the capital while it shows */
+  scene: string | null;
+  setScene: (id: string | null) => void;
   /** election night: constituency id -> winning party id, filled in as seats declare */
   declared: Record<string, string> | null;
   setLens: (lens: LensId, pinned?: boolean) => void;
@@ -33,6 +36,8 @@ export const useMapUi = create<MapUi>()(
       dock: 'open',
       reframe: 0,
       declared: null,
+      scene: null,
+      setScene: (scene) => set({ scene }),
       setLens: (lens, pinned = false) => set({ lens, pinned }),
       setHover: (hover) => set({ hover }),
       select: (selected) => set({ selected }),
