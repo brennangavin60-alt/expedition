@@ -43,7 +43,7 @@ export function CampaignScreen() {
   return (
     <div className="page el-page">
       <div className="page-head">
-        <div className="row" style={{ gap: 14 }}>
+        <div className="row" style={{ gap: 14, alignItems: 'flex-start' }}>
           <Flag spec={g.country.flag} width={34} />
           <div>
             <span className="eyebrow">Election year {g.gov.nextElectionYear}</span>
