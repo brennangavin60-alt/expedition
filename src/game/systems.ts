@@ -1,6 +1,7 @@
-import type { Budget, DecisionReview, Difficulty, ElectionResult, GameEvent, GroupKey, Indicators, MarketState } from '../../shared/types';
+import type { Budget, CauseKind, DecisionReview, Difficulty, ElectionResult, GameEvent, GroupKey, IndicatorKey, Indicators, MarketState } from '../../shared/types';
 import { clamp, round } from '../engine/rng';
-import type { GameState } from './state';
+import type { Labelled } from './causes';
+import type { GameState, YearResults } from './state';
 
 /** Shared state for one simulated year, passed to every system's hooks. */
 export interface YearCtx {
@@ -23,6 +24,33 @@ export interface YearCtx {
   notes: string[];
   /** filled before postStep */
   after?: Indicators;
+  /** labelled pieces behind effects/shocks/groupDeltas/scandalHit, for the "Why?" breakdown; use the helpers below */
+  sources: Labelled[];
+  approvalSources: { label: string; deltas: Partial<Record<GroupKey, number>> }[];
+  scandalSources: { label: string; value: number }[];
+  /** approval adjustments made in postStep, labelled */
+  postApproval: { label: string; value: number }[];
+}
+
+/** Add an indicator effect that lands this year, labelled for the "Why?" breakdown. */
+export function addEffect(ctx: YearCtx, indicator: IndicatorKey, value: number, label: string, kind: CauseKind = 'system') {
+  ctx.effects[indicator] = (ctx.effects[indicator] ?? 0) + value;
+  ctx.sources.push({ label, indicator, value, kind });
+}
+/** Add per-group approval swings, labelled. */
+export function addGroupDeltas(ctx: YearCtx, label: string, deltas: Partial<Record<GroupKey, number>>) {
+  for (const [k, v] of Object.entries(deltas)) ctx.groupDeltas[k as GroupKey] = (ctx.groupDeltas[k as GroupKey] ?? 0) + (v as number);
+  ctx.approvalSources.push({ label, deltas });
+}
+/** A hit to every group's approval (positive value = worse), labelled. */
+export function addScandal(ctx: YearCtx, value: number, label: string) {
+  ctx.scandalHit += value;
+  ctx.scandalSources.push({ label, value });
+}
+/** In postStep: move overall approval directly, labelled. */
+export function adjustApproval(s: GameState, ctx: YearCtx, value: number, label: string) {
+  s.approval = round(clamp(s.approval + value, 3, 92), 1);
+  ctx.postApproval.push({ label, value });
 }
 
 export interface GameSystem {
@@ -33,8 +61,10 @@ export interface GameSystem {
   preStep?(s: GameState, ctx: YearCtx): void;
   /** after indicators and approval are updated, before polls are taken */
   postStep?(s: GameState, ctx: YearCtx): void;
-  /** async work after a year is signed; runs in parallel with front pages and the social feed */
-  afterSign?(): Promise<void>;
+  /** async work after a year is signed (AI flavour, citizen updates…); runs in parallel with front pages and the social feed */
+  afterSign?(results: YearResults): Promise<void>;
+  /** before preflight is sent; may add context for the advisers */
+  preflightContext?(s: GameState): Record<string, unknown>;
   /** at the start of each new government year */
   onNewYear?(s: GameState): void;
   /** after a general election result is applied */
@@ -75,8 +105,8 @@ export function runNewYear(s: GameState) {
 export function runElection(s: GameState, r: ElectionResult) {
   for (const x of systems) safe(x.id, () => x.onElection?.(s, r));
 }
-export function runAfterSign(): Promise<unknown>[] {
-  return systems.filter((x) => x.afterSign).map((x) => x.afterSign!().catch((e) => console.warn(`[system ${x.id}]`, e)));
+export function runAfterSign(r: YearResults): Promise<unknown>[] {
+  return systems.filter((x) => x.afterSign).map((x) => Promise.resolve().then(() => x.afterSign!(r)).catch((e) => console.warn(`[system ${x.id}]`, e)));
 }
 export function systemContext(s: GameState): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -94,7 +124,7 @@ function safe(id: string, fn: () => void) {
 }
 
 export function newYearCtx(kind: YearCtx['kind'], s: GameState, partial: Partial<YearCtx> = {}): YearCtx {
-  return { kind, year: s.year, before: { ...s.indicators }, prevBudget: s.lastBudget, budget: s.budget, reviews: [], defeated: false, effects: {}, shocks: {}, groupDeltas: {}, scandalHit: 0, notes: [], ...partial };
+  return { kind, year: s.year, before: { ...s.indicators }, prevBudget: s.lastBudget, budget: s.budget, reviews: [], defeated: false, effects: {}, shocks: {}, groupDeltas: {}, scandalHit: 0, notes: [], sources: [], approvalSources: [], scandalSources: [], postApproval: [], ...partial };
 }
 
 // ------------------------------------------------------------------ difficulty

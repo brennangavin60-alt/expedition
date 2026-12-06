@@ -1,6 +1,7 @@
 import type {
   Budget,
   CareerEntry,
+  Causes,
   Character,
   Difficulty,
   Donation,
@@ -148,6 +149,8 @@ export interface YearResults {
   scandal?: Scandal;
   brokenPledges: string[];
   notes: string[];
+  /** what moved each indicator and approval, for the "Why?" breakdown */
+  causes?: Causes;
 }
 
 export interface GovState {
