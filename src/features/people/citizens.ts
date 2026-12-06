@@ -385,31 +385,4 @@ export function advanceCitizens(s: GameState, year: number, after: Indicators, b
   st.processed = year;
 }
 
-// ------------------------------------------------------------------ text
 
-/** Plain fallback when the AI is unavailable: states what changed, in an ordinary voice. */
-export function fallbackText(c: Citizen, log: CitizenLog, fmt: (n: number) => string): string {
-  const we = c.plural;
-  const I = we ? 'We' : 'I';
-  const my = we ? 'our' : 'my';
-  const n = log.snap;
-  const p = log.prev;
-  const parts: string[] = [];
-  const life = log.life[0];
-  if (n.job === 'abroad' && !log.life.some((l) => l.kind === 'returned')) return log.life.some((l) => l.kind === 'emigrated') ? `${I} have left. There was no future for ${we ? 'us' : 'me'} here, and the flat abroad is already cheaper than the rent was.` : `Still abroad. ${I} follow the news from home and have not decided whether to come back.`;
-  if (life?.kind === 'lost_business') parts.push(`The business is closed. ${I} put in ${we ? 'ten' : 'ten'} years and ${we ? 'we' : 'I'} have ${fmt(Math.max(0, n.savings))} left.`);
-  else if (life?.kind === 'bought_home') parts.push(`${I} got the keys. After all the saving it still feels tight, with ${fmt(n.housing)} a month going out.`);
-  else if (life?.kind === 'lost_job') parts.push(`${I} lost ${my} job this year. ${n.housing ? `${fmt(n.housing)} a month in housing costs does not stop.` : ''}`);
-  else if (life?.kind === 'graduated') parts.push(life.label.includes('unemployment') ? `${I} graduated into a bad market. Applications go unanswered.` : `${I} start work now. The first pay cheque went almost entirely on rent.`);
-  else if (life?.kind === 'raise') parts.push(`${I} got a pay rise and it actually beat prices for once.`);
-  else if (life?.kind === 'turned_on_you') parts.push(`${I} have stopped believing the government will fix anything.`);
-  const rent = p.housing ? Math.round(((n.housing - p.housing) / p.housing) * 100) : 0;
-  if (!parts.length || parts.length === 1) {
-    if (n.tenure === 'renting' && Math.abs(rent) >= 3) parts.push(`Rent is ${fmt(n.housing)} a month, ${rent > 0 ? 'up' : 'down'} ${Math.abs(rent)}% on last year.`);
-    else if (n.wait - p.wait >= 3) parts.push(`The hospital wait is ${n.wait} weeks now, ${n.wait - p.wait} longer than before.`);
-    else if (p.wait - n.wait >= 3) parts.push(`The hospital wait has dropped to ${n.wait} weeks.`);
-  }
-  const real = n.income / Math.max(1, p.income) - 1;
-  if (parts.length < 2) parts.push(real > 0.03 ? `Money is a little better than last year.` : real < -0.01 ? `Money is tighter than last year.` : `Not much has changed for ${we ? 'us' : 'me'} this year.`);
-  return parts.slice(0, 3).join(' ');
-}

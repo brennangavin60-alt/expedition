@@ -27,7 +27,9 @@ export function CabinetScreen() {
       </div>
     );
   }
-  const candidates = partyMembers(g).filter((c) => !isMinister(g, c.id));
+  const candidates = partyMembers(g)
+    .filter((c) => !isMinister(g, c.id))
+    .sort((a, b) => profile(g, b).competence - profile(g, a).competence);
   return (
     <div className="page pl">
       <div className="page-head">
@@ -92,7 +94,7 @@ export function CabinetScreen() {
           })}
         </div>
         <div className="col gv-sticky" style={{ gap: 'var(--gap)' }}>
-          <Panel eyebrow="Standing" title="Political capital">
+          <Panel eyebrow="Your standing" title="What you can spend">
             <CapitalMeter />
           </Panel>
           <Panel eyebrow="Backroom" title="Promises and rebels">

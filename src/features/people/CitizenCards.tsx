@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { go, useGame } from '../../game/store';
 import { Button, Delta, Panel, Tag } from '../../ui/kit';
 import { usePending } from './ai';
-import { cashFormatter, fallbackText, moodLabel } from './citizens';
+import { cashFormatter, moodLabel } from './citizens';
+import { fallbackText } from './text';
 import type { Citizen, CitizenLog, CitizensState, JobStatus, LifeEvent } from './types';
 import './people.css';
 
