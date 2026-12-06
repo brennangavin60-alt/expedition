@@ -58,8 +58,8 @@ function interviewQuestions(b: any): string[] {
   const you = c.player?.name ?? 'you';
   return [
     `Let us start with the number everyone is looking at. Unemployment is ${f1(i.unemployment)}%. What will it be in twelve months, and what are you doing that makes you say so?`,
-    `The deficit is ${f1(i.deficit)}% of GDP. Name one cut and one tax rise you would not make, and tell me how the sums work without them.`,
-    `Debt is ${f1(i.debt_to_gdp, 0)}% of GDP and rising. At what level do you tell the country that borrowing has to stop?`,
+    `${cap(gapClause(i.deficit))}. Name one cut and one tax rise you would not make, and tell me how the sums work without them.`,
+    `Debt is ${f1(i.debt_to_gdp, 0)}% of GDP. At what level do you tell the country that borrowing has to stop?`,
     `${c.pledges?.[0] ? `You promised: "${c.pledges[0]}". ` : 'You made promises at the last election. '}Can you say now, on air, which of them you will break?`,
     `Voters on the phone-in say they cannot see who is gaining from any of this. Who is, ${you === 'you' ? '' : `${you}, `}and who is not?`,
   ];
@@ -120,7 +120,7 @@ function debateTurn(b: any, n: number) {
   const lines: { speaker_id: string; text: string }[] = [];
   const attacks = [
     (x: string) => `${me} spoke for a minute and I did not hear a figure. Unemployment is ${f1(i.unemployment)}% and that is what people take home from this.`,
-    (x: string) => `We have heard it before. The deficit is ${f1(i.deficit)}% of GDP, which is what the last plan produced. A different answer needs different people.`,
+    (x: string) => `We have heard it before. ${cap(gapClause(i.deficit))}, and that is what the last plan produced. A different answer needs different people.`,
     (x: string) => `That answer sounds good until you ask what it costs. Nobody on that side of the table has told you how it is paid for.`,
     (x: string) => `With respect, ${me} has had the time. People are not asking for another plan, they are asking what became of the last one.`,
   ];
@@ -168,7 +168,7 @@ function questionsTurn(b: any, n: number) {
     `The Taoiseach said last year there would be no further cuts to front-line services. Can he explain the closure of 40 beds in a hospital that already has patients on trolleys?`,
     `Unemployment is ${f1(i.unemployment)}%. Will the Taoiseach tell the House how many of the jobs he promised have been created, and how many people have left the country?`,
     `Can the Taoiseach name one decision this Government has taken that he now wishes he had taken differently?`,
-    `The deficit is ${f1(i.deficit)}% of GDP. Will he rule out another increase in income tax this year, yes or no?`,
+    `${cap(gapClause(i.deficit))}. Will he rule out another increase in income tax this year, yes or no?`,
     'Will the Taoiseach confirm that he intends to see out the term, and if not, when does he intend to leave?',
   ];
   const q = r?.vague && turn < 4 ? 'The Taoiseach did not answer the question. I will put it again, and I ask for a straight reply.' : qs[Math.min(turn, qs.length - 1)];

@@ -42,12 +42,11 @@ export function whatOf(summary: string): What {
 
 function headlineFor(slant: string, w: What, n: number, ind: Ind, pick: number): string {
   const { what, dir, tax, phrase, verb } = w;
-  const d = f1(ind.deficit, 1);
   const options: Record<string, string[]> = {
-    centre: [`Government ${verb} ${what} as deficit reaches ${d}% of GDP`, `Cabinet signs off ${n} measures, led by ${what}`, `${cap(what)}: what it means for households`, `Opposition says ${what} falls short`],
+    centre: [`Government ${verb} ${what} as ${gapClause(ind.deficit)}`, `Cabinet signs off ${n} measures, led by ${what}`, `${cap(what)}: what it means for households`, `Opposition says ${what} falls short`],
     tabloid: [phrase ? `Now it's ${what}: who pays?` : tax && dir === 'up' ? `Taxman cometh: ${what} up` : dir === 'down' ? `Axe falls on ${what}` : `Cash for ${what}: who pays?`, `${cap(what)}: the bill lands`, `Jobless still rising, and now ${what}`, `What's in it for you? ${cap(what)} explained`],
     left: [phrase ? `Who wins and who loses from ${what}?` : dir === 'down' ? `Cuts to ${what} will hit the vulnerable first, say campaigners` : `More for ${what}, but is it enough?`, `${cap(what)}: those with least are asked for most`, `Unions warn ${what} risks deepening the slump`, `Campaigners question ${what}`],
-    business: [`Markets weigh ${what} for a signal on public finances`, `Deficit at ${d}%: investors look for a credible path`, `${cap(what)}: costings and risks`, `Bond investors watch the Government after ${what}`],
+    business: [`Markets weigh ${what} for a signal on public finances`, `${cap(gapClause(ind.deficit))}: investors look for a credible path`, `${cap(what)}: costings and risks`, `Bond investors watch the Government after ${what}`],
     right: [phrase ? `Government ${verb} ${what}: who is paying?` : tax && dir === 'up' ? `Another tax rise as ${what} goes up` : `${cap(what)}: the Government finally acts`, `Taxpayers asked to pay again after ${what}`, `Are the books heading in the right direction?`, `${cap(what)} tests taxpayers' patience`],
   };
   const list = options[slant] ?? options.centre;
@@ -74,10 +73,10 @@ export function frontPages(body: any, counter: number) {
         centre: `Unemployment moves from ${jobs} and growth from ${gdp} as the package takes effect.`,
         tabloid: `Jobless ${jobs}. The Government says it is working. Is it?`,
         left: `Campaigners and unions say the people who can least afford it are being asked to carry the adjustment.`,
-        business: `Debt stands at ${f1(after.debt_to_gdp, 0)}% of GDP and borrowing at ${f1(after.deficit)}%. Investors want a path they can believe.`,
-        right: `Debt at ${f1(after.debt_to_gdp, 0)}% of GDP and the deficit at ${f1(after.deficit)}%. The question is who is paying for what.`,
+        business: `Debt stands at ${f1(after.debt_to_gdp, 0)}% of GDP and ${gapClause(after.deficit)}. Investors want a path they can believe.`,
+        right: `Debt at ${f1(after.debt_to_gdp, 0)}% of GDP and ${gapClause(after.deficit)}. The question is who is paying for what.`,
       }[slant] ?? '';
-      const body_ = `${year ? `In ${year}, ` : ''}the Government has signed ${decisions.length || 'a number of'} decision${decisions.length === 1 ? '' : 's'} into law, among them ${first.phrase ? first.what : `the change to ${first.what}`}. Unemployment is now ${f1(after.unemployment)}% and growth ${f1(after.gdp_growth)}%. The deficit stands at ${f1(after.deficit)}% of GDP. ${moved <= -2 ? 'The Government’s approval has fallen by ' + Math.abs(moved).toFixed(0) + ' points.' : moved >= 2 ? 'The Government’s approval has risen by ' + moved.toFixed(0) + ' points.' : 'Approval is little changed.'}`;
+      const body_ = `${year ? `In ${year}, ` : ''}the Government has signed ${decisions.length || 'a number of'} decision${decisions.length === 1 ? '' : 's'} into law, among them ${first.phrase ? first.what : `the change to ${first.what}`}. Unemployment is now ${f1(after.unemployment)}% and growth ${f1(after.gdp_growth)}%. ${cap(gapClause(after.deficit))}. ${moved <= -2 ? 'The Government’s approval has fallen by ' + Math.abs(moved).toFixed(0) + ' points.' : moved >= 2 ? 'The Government’s approval has risen by ' + moved.toFixed(0) + ' points.' : 'Approval is little changed.'}`;
       return {
         paper_id: p.paper_id,
         headline: hl,
@@ -156,4 +155,12 @@ export function electionFlavour(body: any) {
   const headline = hasMajority ? `${lead} wins outright with ${leadSeats} seats` : `${lead} largest party on ${leadSeats} seats, short of a majority`;
   const analysis = `${lead} took ${f1(shares[lead], 1)}% of first preferences and ${leadSeats} seats${hasMajority ? '' : `, ${majority - leadSeats} short of a majority`}. ${player && player !== lead ? `${player} finished on ${f1(shares[player], 1)}% and ${playerSeats} seats. ` : ''}Voters were judging a government that had spent a term cutting, and turnout in the cities decided several of the closest seats.`;
   return { headline, commentary: lines.slice(0, 8), analysis };
+}
+
+/** The state of the budget as a clause that reads right for a deficit or a surplus. */
+export function gapClause(d?: number): string {
+  if (typeof d !== 'number') return 'the public finances are under pressure';
+  if (d > 0.5) return 'the deficit is ' + d.toFixed(1) + '% of GDP';
+  if (d < -0.5) return 'the budget is in surplus by ' + Math.abs(d).toFixed(1) + '% of GDP';
+  return 'the budget is close to balance';
 }
