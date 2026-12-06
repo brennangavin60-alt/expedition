@@ -28,7 +28,6 @@ import {
   type ActionResult,
   type PostOutcome,
 } from '../../game/career';
-import type { ContestResult } from '../../game/flow';
 import { latestPoll, leaderOf, playerParty, tickLabel } from '../../game/selectors';
 import type { GameState } from '../../game/state';
 import { go, useGame, useStore } from '../../game/store';
@@ -36,8 +35,9 @@ import { BACKGROUNDS } from '../../game/world';
 import { Bar } from '../../ui/charts';
 import { PartyChip, PartyLogo } from '../../ui/emblems';
 import { Icon } from '../../ui/Icon';
-import { Button, Delta, Empty, Modal, Panel, Spinner, Tag, Ticker, WorkingSteps } from '../../ui/kit';
+import { Button, Delta, Empty, Modal, Panel, Skeleton, Tag, Ticker, WorkingSteps } from '../../ui/kit';
 import { ContestModal } from './ContestModal';
+import { ByElectionModal, NextStep } from './NextStep';
 import './career.css';
 
 type PanelId = 'post' | 'faction' | 'motion' | 'deal' | null;
@@ -47,8 +47,7 @@ export function CareerScreen() {
   const busy = useStore((s) => s.busy);
   const [panel, setPanel] = useState<PanelId>(null);
   const [result, setResult] = useState<ActionResult | null>(null);
-  const [contest, setContest] = useState<ContestResult | null>(null);
-  const [confirm, setConfirm] = useState<'end' | 'challenge' | null>(null);
+  const [confirm, setConfirm] = useState<'challenge' | null>(null);
 
   const pp = playerParty(g);
   const event = pendingCareerEvent(g);
@@ -97,7 +96,6 @@ export function CareerScreen() {
     } else setPanel((p) => (p === id ? null : (id as PanelId)));
   };
 
-  const requestEnd = () => (g.career.ap > 0 ? setConfirm('end') : doEnd());
   const doEnd = () => {
     setConfirm(null);
     setPanel(null);
@@ -131,7 +129,7 @@ export function CareerScreen() {
               {g.career.ap}/{g.career.maxAp}
             </span>
           </div>
-          <Button variant="primary" iconRight="chevron" onClick={requestEnd} loading={working} disabled={!!event || !!busy}>
+          <Button variant={g.career.ap === 0 ? 'primary' : 'secondary'} iconRight="chevron" onClick={doEnd} loading={working} disabled={!!event || !!busy}>
             End season
           </Button>
         </div>
@@ -145,6 +143,8 @@ export function CareerScreen() {
 
       {event && <EventCard g={g} onChoose={(i) => show(resolveCareerEvent(i))} />}
 
+      {!event && <NextStep g={g} busy={!!busy} onEnd={doEnd} />}
+
       {result && <ResultStrip g={g} r={result} onClose={() => setResult(null)} />}
 
       <div className="cr-layout">
@@ -157,8 +157,9 @@ export function CareerScreen() {
         <div className="cr-main">
           {busy === 'issue' && !issue && (
             <Panel>
-              <div className="row muted">
-                <Spinner /> Constituents are writing to you…
+              <div className="col" style={{ gap: 10 }} aria-label="Constituents are writing to you">
+                <Skeleton w="45%" h={16} />
+                <Skeleton lines={3} />
               </div>
             </Panel>
           )}
@@ -221,26 +222,6 @@ export function CareerScreen() {
       </div>
 
       <Modal
-        open={confirm === 'end'}
-        onClose={() => setConfirm(null)}
-        title="End the season?"
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConfirm(null)}>
-              Keep working
-            </Button>
-            <Button variant="primary" onClick={doEnd}>
-              End season
-            </Button>
-          </>
-        }
-      >
-        <p className="muted">
-          You still have {g.career.ap} action point{g.career.ap === 1 ? '' : 's'} left. They do not carry over.
-        </p>
-      </Modal>
-
-      <Modal
         open={confirm === 'challenge'}
         onClose={() => setConfirm(null)}
         title={`Challenge ${leader?.name ?? 'the leader'}?`}
@@ -253,7 +234,7 @@ export function CareerScreen() {
               variant="danger"
               onClick={() => {
                 setConfirm(null);
-                setContest(challengeLeader());
+                challengeLeader();
               }}
             >
               Launch the challenge
@@ -279,7 +260,8 @@ export function CareerScreen() {
         </div>
       </Modal>
 
-      <ContestModal result={contest} onClose={() => setContest(null)} />
+      <ByElectionModal />
+      <ContestModal />
     </div>
   );
 }
