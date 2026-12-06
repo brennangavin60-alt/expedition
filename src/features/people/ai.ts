@@ -2,7 +2,8 @@ import { create } from 'zustand';
 import { api, withFallback } from '../../game/api';
 import type { YearResults } from '../../game/state';
 import { getGame, update } from '../../game/store';
-import { cashFormatter, fallbackText, moodLabel } from './citizens';
+import { cashFormatter, moodLabel } from './citizens';
+import { fallbackText } from './text';
 import type { Archetype, Citizen, CitizenLog, CitizensState } from './types';
 
 /** Years whose citizen updates are still being written; drives the skeletons. */
