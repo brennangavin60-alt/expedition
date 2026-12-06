@@ -2,13 +2,16 @@ import { useEffect, useState } from 'react';
 import { SPEND_KEYS, SPEND_LABELS, TAX_KEYS, TAX_LABELS } from '../../../shared/types';
 import { electionDue } from '../../game/flow';
 import { coalitionPartners, finalDecisions, loadEvents, pendingDecisions, runPreflight, signIntoLaw } from '../../game/gov';
-import { fmtMoney, majorityNeeded, partyById } from '../../game/selectors';
+import { fmtMoney } from '../../game/selectors';
 import { go, update, useGame } from '../../game/store';
 import { fiscalPicture, pctToBn } from '../../engine/economy';
 import { Button, Empty, Panel, Slider, Tag, WorkingSteps, toast } from '../../ui/kit';
 import { Icon } from '../../ui/Icon';
 import { StepTrail, recurringPct } from './govParts';
 import { Slot } from '../../ui/slots';
+import { overrule } from '../../features/parliament/actions';
+import { CapitalMeter, VoteActions, VoteCount, WhatIfPanel, WhipPanel } from '../../features/parliament/components';
+import { COST, votePasses } from '../../features/parliament/engine';
 
 const EXAMPLES = [
   'Cut the top income tax rate to 35%, put 2bn into social housing and scrap the carbon tax.',
@@ -303,12 +306,10 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
   const g = useGame();
   const pf = g.gov.preflight!;
   const t = g.country.titles;
-  const need = majorityNeeded(g);
-  const passes = pf.vote.yes >= need || pf.vote.yes > pf.vote.no;
-  const total = pf.vote.yes + pf.vote.no + pf.vote.abstain || 1;
+  const passes = votePasses(pf.vote);
   const decisions = finalDecisions(g);
   const partners = coalitionPartners(g);
-  const breached = pf.coalition.filter((c) => c.redLineBreached);
+  const breached = pf.coalition.filter((c) => c.redLineBreached && !(pf.overruled ?? []).includes(c.partyId));
   return (
     <div className="grid g-main">
       <div className="col" style={{ gap: 'var(--gap)' }}>
@@ -329,6 +330,38 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
           </ol>
         </Panel>
 
+        <WhipPanel />
+
+        {partners.length > 0 && (
+          <Panel eyebrow="Coalition" title="Partner demands">
+            <div className="col" style={{ gap: 12 }}>
+              {partners.map(({ party, leader }) => {
+                const c = pf.coalition.find((x) => x.partyId === party.id);
+                const overruled = (pf.overruled ?? []).includes(party.id);
+                const crossed = !!c?.redLineBreached && !overruled;
+                return (
+                  <div key={party.id} className={`gv-partner ${crossed ? 'is-neg' : ''}`}>
+                    <div className="row" style={{ flexWrap: 'wrap' }}>
+                      <span className="gv-dot" style={{ background: party.color }} />
+                      <strong>{party.name}</strong>
+                      <span className="faint">{leader?.name}</span>
+                      {crossed && <Tag tone="neg">Red line crossed</Tag>}
+                      {overruled && <Tag tone="accent">Overruled</Tag>}
+                      {crossed && (
+                        <Button size="sm" variant="secondary" disabled={g.capital < COST.overrule} onClick={() => overrule(party.id)} title="Their votes come back, and coalition stability takes a smaller hit than a breach">
+                          Overrule · {COST.overrule} capital
+                        </Button>
+                      )}
+                    </div>
+                    <p className="muted">{c?.demand || 'No specific demands this year.'}</p>
+                  </div>
+                );
+              })}
+              {breached.length > 0 && <p className="neg gv-note">Partners whose red lines are crossed vote against and coalition stability falls sharply. Overruling them costs political capital but a smaller hit to stability.</p>}
+            </div>
+          </Panel>
+        )}
+
         <Panel eyebrow="Private office" title="Your advisers">
           <div className="gv-transcript">
             <Advisor name={t.financeMinister} role="Finance" text={pf.advisors.finance} />
@@ -337,78 +370,26 @@ function Review({ onBack, onSign }: { onBack: () => void; onSign: () => void }) 
           </div>
         </Panel>
 
-        {partners.length > 0 && (
-          <Panel eyebrow="Coalition" title="Partner demands">
-            <div className="col" style={{ gap: 12 }}>
-              {partners.map(({ party, leader }) => {
-                const c = pf.coalition.find((x) => x.partyId === party.id);
-                return (
-                  <div key={party.id} className={`gv-partner ${c?.redLineBreached ? 'is-neg' : ''}`}>
-                    <div className="row">
-                      <span className="gv-dot" style={{ background: party.color }} />
-                      <strong>{party.name}</strong>
-                      <span className="faint">{leader?.name}</span>
-                      {c?.redLineBreached && <Tag tone="neg">Red line crossed</Tag>}
-                    </div>
-                    <p className="muted">{c?.demand || 'No specific demands this year.'}</p>
-                  </div>
-                );
-              })}
-              {breached.length > 0 && <p className="neg gv-note">Partners whose red lines are crossed will vote against and coalition stability will fall sharply.</p>}
-            </div>
-          </Panel>
-        )}
+        <WhatIfPanel />
         <Slot name="decisions.review" g={g} />
       </div>
 
-      <div className="col gv-sticky" style={{ gap: 'var(--gap)' }}>
+      <div className="col gv-sticky pl-first" style={{ gap: 'var(--gap)' }}>
         <Panel eyebrow={`Estimated vote in ${t.legislatureShort}`} title={passes ? 'Likely to pass' : 'Likely to fall'}>
-          <div className="gv-votebar" aria-label="Vote estimate">
-            <i className="yes" style={{ width: `${(pf.vote.yes / total) * 100}%` }} />
-            <i className="abs" style={{ width: `${(pf.vote.abstain / total) * 100}%` }} />
-            <i className="no" style={{ width: `${(pf.vote.no / total) * 100}%` }} />
-            <b style={{ left: `${(need / total) * 100}%` }} />
-          </div>
-          <div className="gv-vote" style={{ marginTop: 12 }}>
-            <div>
-              <div className="eyebrow">Yes</div>
-              <div className="num gv-big pos">{pf.vote.yes}</div>
-            </div>
-            <div>
-              <div className="eyebrow">No</div>
-              <div className="num gv-big neg">{pf.vote.no}</div>
-            </div>
-            <div>
-              <div className="eyebrow">Abstain</div>
-              <div className="num gv-big faint">{pf.vote.abstain}</div>
-            </div>
-          </div>
-          <p className="faint gv-note" style={{ margin: '8px 0 12px' }}>
-            {need} needed for a majority.{pf.vote.rebels > 0 ? ` Whips expect ${pf.vote.rebels} of your own to rebel.` : ''}
-          </p>
-          <ul className="gv-byparty">
-            {Object.entries(pf.vote.byParty).map(([id, st]) => {
-              const p = partyById(g, id);
-              return (
-                <li key={id}>
-                  <span className="gv-dot" style={{ background: p?.color ?? 'var(--text-3)' }} />
-                  <span className="grow">{p?.name ?? id}</span>
-                  <span className="num faint">{g.gov.seats[id] ?? 0}</span>
-                  <span className={`gv-stance ${st}`}>{st}</span>
-                </li>
-              );
-            })}
-          </ul>
+          <VoteCount g={g} />
           <div className="divider" />
           <div className="col" style={{ gap: 8 }}>
             <Button variant="primary" size="lg" icon="edit" onClick={onSign} style={{ width: '100%' }}>
-              Sign into law
+              {passes ? 'Sign into law' : 'Put it to the house anyway'}
             </Button>
+            <VoteActions />
             <Button variant="ghost" icon="back" onClick={onBack}>
               Back to the drafting table
             </Button>
           </div>
-          {!passes && <p className="neg gv-note" style={{ marginTop: 8 }}>If the budget falls, last year's budget rolls over and the opposition will table a confidence motion.</p>}
+          {!passes && <p className="neg gv-note" style={{ marginTop: 8 }}>If the vote is lost, last year's budget rolls over, approval takes a hit, rivals in your own party smell blood and the opposition may table a motion of no confidence.</p>}
+          <div className="divider" />
+          <CapitalMeter compact />
         </Panel>
       </div>
     </div>

@@ -6,6 +6,8 @@ import { go, useGame } from '../../game/store';
 import { Bar, Hemicycle, SeatBar } from '../../ui/charts';
 import { PartyChip, PartyLogo } from '../../ui/emblems';
 import { Button, Empty, Panel, Tag } from '../../ui/kit';
+import { VotingRecord } from '../../features/parliament/components';
+import { independentSeats } from '../../features/parliament/engine';
 import './house.css';
 
 const OTHERS_COLOUR = 'var(--text-3)';
@@ -86,6 +88,11 @@ export function ParliamentScreen() {
               <Tag>{oppSeats >= maj ? 'Could bring the house down' : 'Cannot win a vote alone'}</Tag>
             </div>
           </div>
+          {independentSeats(g) > 0 && (
+            <p className="faint house-note">
+              Of the opposition, <span className="num">{independentSeats(g)}</span> seats belong to independents and small parties. They vote one by one, which is where a minority government finds its votes.
+            </p>
+          )}
         </Panel>
 
         <div className="col house-stack">
@@ -106,6 +113,7 @@ export function ParliamentScreen() {
               </div>
             </Panel>
           )}
+          {g.gov.inPower && g.rung === 'head' && <VotingRecord />}
           <Panel title="Coalition partners" eyebrow="Red lines">
             {partners.length === 0 ? (
               <Empty>{g.gov.governing.length > 1 ? 'No partner profiles on file.' : 'No coalition partners.'}</Empty>

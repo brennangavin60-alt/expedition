@@ -219,3 +219,4 @@
   .hs-tl-node { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
   .hs-tl-card { grid-column: 2; }
 }
+.house-note { margin-top: 12px; font-size: 13px; line-height: 1.5; }

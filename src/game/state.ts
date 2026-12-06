@@ -129,7 +129,20 @@ export interface Preflight {
   decisions: { summary: string; direction: number; cost_bn: number }[];
   advisors: { finance: string; social: string; party_whip: string };
   coalition: { partyId: string; demand: string; redLineBreached: boolean }[];
-  vote: { yes: number; no: number; abstain: number; byParty: Record<string, 'yes' | 'no' | 'abstain'>; rebels: number };
+  vote: {
+    yes: number;
+    no: number;
+    abstain: number;
+    byParty: Record<string, 'yes' | 'no' | 'abstain'>;
+    /** MPs of the player's party who vote no or abstain */
+    rebels: number;
+    /** seat counts per bloc: government, opposition, independents and small parties */
+    blocs?: Record<'gov' | 'opp' | 'ind', { seats: number; yes: number; no: number; abstain: number }>;
+    /** government MPs not firmly voting yes (named rebels who are wavering or against) */
+    wavering?: number;
+  };
+  /** parties' stances as the advisers read them, before whipping and persuasion */
+  stances?: Record<string, 'yes' | 'no' | 'abstain'>;
 }
 
 export interface YearResults {
