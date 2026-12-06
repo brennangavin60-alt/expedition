@@ -165,3 +165,24 @@
   .cr-actions { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
   .cr-faction-row { grid-template-columns: 80px minmax(40px, 1fr) auto; }
 }
+
+/* next step banner */
+.cr-next { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(180px, 1fr) auto; gap: 8px 28px; align-items: center; padding: 16px 18px; border: 1px solid var(--line-2); border-left: 3px solid var(--accent); border-radius: var(--r-2); background: var(--bg-2); }
+.cr-next-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cr-next-title { margin: 0; font-size: 18px; line-height: 1.25; }
+.cr-next-detail { margin: 0; font-size: 13px; max-width: 62ch; }
+.cr-next-meter { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; }
+.cr-next-cta { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; font-size: 12.5px; text-align: right; }
+
+/* consequences list and vote blocs in result modals */
+.cr-conseq { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-left: 3px solid var(--text-3); border-radius: var(--r-2); background: var(--bg-3); }
+.cr-conseq ul { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; color: var(--text-2); }
+.cr-blocs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.cr-blocs li { display: grid; grid-template-columns: minmax(0, 1fr) 70px 90px; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.cr-blocs li:first-child { border-top: 0; }
+
+@media (max-width: 860px) {
+  .cr-next { grid-template-columns: minmax(0, 1fr); }
+  .cr-next-cta { align-items: stretch; text-align: left; }
+  .cr-blocs li { grid-template-columns: minmax(0, 1fr) 60px 60px; }
+}

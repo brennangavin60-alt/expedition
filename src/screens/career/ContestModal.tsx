@@ -1,20 +1,27 @@
 import { useEffect, useState } from 'react';
 import { routeAfterContest } from '../../game/career';
-import type { ContestResult } from '../../game/flow';
+import { core } from '../../game/coreState';
+import { acknowledgeConfidence } from '../../game/flow';
 import { playerParty } from '../../game/selectors';
-import { useGame } from '../../game/store';
+import { update, useGame } from '../../game/store';
 import { Bar } from '../../ui/charts';
 import { Button, Modal, Tag } from '../../ui/kit';
+import '../gov/gov.css';
 import './career.css';
 
-const TITLES: Record<ContestResult['kind'], string> = {
+const TITLES = {
   challenge: 'Leadership challenge',
   defence: 'Leadership challenge against you',
   vacancy: 'Leadership election',
-};
+} as const;
 
-export function ContestModal({ result, onClose }: { result: ContestResult | null; onClose: () => void }) {
+/**
+ * Leadership result. It reads the result from the save (core(g).contest), so it appears on whichever screen the
+ * game lands on and stays until the player closes it.
+ */
+export function ContestModal() {
   const g = useGame();
+  const result = g ? core(g).contest : undefined;
   const [shown, setShown] = useState(false);
 
   useEffect(() => {
@@ -36,7 +43,9 @@ export function ContestModal({ result, onClose }: { result: ContestResult | null
       : `${winner?.name ?? 'The leader'} wins. Your bid has failed.`;
 
   const close = () => {
-    onClose();
+    update((s) => {
+      delete core(s).contest;
+    });
     routeAfterContest();
   };
 
@@ -81,6 +90,77 @@ export function ContestModal({ result, onClose }: { result: ContestResult | null
               </article>
             );
           })}
+        </div>
+        {!!result.consequences?.length && (
+          <div className="cr-conseq">
+            <div className="eyebrow">What changes</div>
+            <ul>
+              {result.consequences.map((c) => (
+                <li key={c}>{c}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Motion of no confidence result, kept in the save until the player has seen it. */
+export function ConfidenceModal() {
+  const g = useGame();
+  const r = g ? core(g).confidence : undefined;
+  if (!r || !g) return null;
+  const margin = Math.abs(r.yes - r.no);
+  return (
+    <Modal
+      open
+      onClose={acknowledgeConfidence}
+      title="Motion of no confidence"
+      width={620}
+      footer={
+        <Button variant="primary" iconRight="chevron" onClick={acknowledgeConfidence}>
+          {r.survived ? 'Back to work' : 'To the election'}
+        </Button>
+      }
+    >
+      <div className="col" style={{ gap: 16 }}>
+        <p className={`cr-verdict ${r.survived ? 'is-won' : 'is-lost'}`}>{r.survived ? 'The government survives.' : 'The government has fallen.'}</p>
+        <div className="gv-vote">
+          <div>
+            <div className="eyebrow">For the government</div>
+            <div className="num gv-big pos">{r.yes}</div>
+          </div>
+          <div>
+            <div className="eyebrow">Against</div>
+            <div className="num gv-big neg">{r.no}</div>
+          </div>
+          <div>
+            <div className="eyebrow">Margin</div>
+            <div className="num gv-big">{margin}</div>
+          </div>
+        </div>
+        <ul className="cr-blocs" aria-label="Where the government's votes came from">
+          {r.blocs.map((b) => (
+            <li key={b.label}>
+              <span className="grow">
+                <strong>{b.label}</strong>
+                {b.note && <span className="faint cr-small"> {b.note}</span>}
+              </span>
+              <span className="num">
+                {b.yes} of {b.seats}
+              </span>
+              <Bar value={b.seats ? (b.yes / b.seats) * 100 : 0} height={6} color={b.yes < b.seats ? 'var(--neg)' : 'var(--pos)'} />
+            </li>
+          ))}
+        </ul>
+        <div className="cr-conseq">
+          <div className="eyebrow">What changes</div>
+          <ul>
+            {r.consequences.map((c) => (
+              <li key={c}>{c}</li>
+            ))}
+          </ul>
         </div>
       </div>
     </Modal>

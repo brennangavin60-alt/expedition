@@ -17,7 +17,7 @@ const timeoutFor = (path: string) => (LONG.test(path) ? 45_000 : 22_000);
  * Demo responses, registered by the demo module. Return undefined to fall through to the
  * caller's offline fallback.
  */
-type DemoResolver = (path: string, body: any) => unknown | undefined;
+type DemoResolver = (path: string, body: any) => unknown | undefined | Promise<unknown | undefined>;
 let demoResolver: DemoResolver | null = null;
 export const setDemoResolver = (fn: DemoResolver) => (demoResolver = fn);
 export const isDemo = () => getSettings().demo;
@@ -50,7 +50,7 @@ export async function api<T>(path: string, body: unknown, opts: { signal?: Abort
   const usage = useUsage.getState();
   if (isDemo()) {
     usage.bump('demo');
-    const hit = demoResolver?.(path, body);
+    const hit = await demoResolver?.(path, body);
     // a short pause so loading states read naturally
     await new Promise((r) => setTimeout(r, 350 + Math.random() * 400));
     if (hit !== undefined) return structuredClone(hit) as T;

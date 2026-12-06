@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentType } from 'react';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
 import { useStore } from './game/store';
 import type { GameState } from './game/state';
 import { playerParty, tickLabel } from './game/selectors';
@@ -19,6 +19,10 @@ import { ElectionNightScreen } from './screens/election/ElectionNightScreen';
 import { OppositionScreen } from './screens/gov/OppositionScreen';
 import { TimelineScreen } from './screens/gov/TimelineScreen';
 import { Slot, getScreen, navItems } from './ui/slots';
+import { BrandMark, TitleScreen } from './features/meta/TitleScreen';
+import { ShortcutsHost } from './features/meta/Shortcuts';
+import { Tutorial } from './features/meta/Tutorial';
+import { useShell, wasPlaying } from './features/meta/shell';
 
 const SCREENS: Record<string, ComponentType> = {
   career: CareerScreen,
@@ -73,6 +77,9 @@ function coreNav(g: GameState): NavItem[] {
 export function App() {
   const game = useStore((s) => s.game);
   const theme = useStore((s) => s.theme);
+  const view = useShell((s) => s.view);
+  const setView = useShell((s) => s.setView);
+  const lastId = useRef<string | null | 'init'>('init');
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -83,33 +90,96 @@ export function App() {
     document.documentElement.style.setProperty('--party', color);
   }, [game?.playerPartyId, game?.parties]);
 
-  if (!game) {
+  // a refresh inside the same tab goes back into the game; a new tab starts at the title screen
+  useEffect(() => {
+    if (useStore.getState().game && wasPlaying()) setView('play');
+  }, []);
+
+  useEffect(() => {
+    // a game that appears while setting up or on the quick-start page takes over the screen
+    if (game && game.id !== lastId.current && lastId.current !== 'init' && (view === 'setup' || view === 'quick')) setView('play');
+    if (!game && view === 'play') setView('title');
+    lastId.current = game?.id ?? null;
+  }, [game?.id, view]);
+
+  if (!game || view !== 'play') return <NoGame view={view} />;
+
+  // an ended game always belongs on the legacy screen
+  const screenId = game.ended && !game.screen ? 'legacy' : game.screen;
+  const ext = getScreen(screenId);
+  const Screen = SCREENS[screenId] ?? ext?.component ?? SCREENS[game.phase === 'government' ? 'briefing' : game.phase === 'opposition' ? 'opposition' : 'career'];
+  if (FULLSCREEN.has(screenId) || ext?.fullscreen) {
     return (
       <>
-        <SetupFlow />
+        <SkipLink />
+        <main id="main">
+          <Screen />
+        </main>
         <Toasts />
-      </>
-    );
-  }
-  const ext = getScreen(game.screen);
-  const Screen = SCREENS[game.screen] ?? ext?.component ?? SCREENS[game.phase === 'government' ? 'briefing' : game.phase === 'opposition' ? 'opposition' : 'career'];
-  if (FULLSCREEN.has(game.screen) || ext?.fullscreen) {
-    return (
-      <>
-        <Screen />
-        <Toasts />
+        <ShortcutsHost />
       </>
     );
   }
   return (
     <div className="shell">
+      <SkipLink />
       <TopBar g={game} />
       <Sidebar g={game} />
       <MobileNav g={game} />
-      <main className="main" key={game.screen}>
+      <main className="main" id="main" key={screenId} tabIndex={-1}>
         <Screen />
       </main>
       <Toasts />
+      <ShortcutsHost />
+      <Tutorial />
+    </div>
+  );
+}
+
+function SkipLink() {
+  return (
+    <a className="skip-link" href="#main" onClick={(e) => { e.preventDefault(); const m = document.getElementById('main'); m?.focus(); m?.scrollIntoView(); }}>
+      Skip to main content
+    </a>
+  );
+}
+
+/** Everything shown without the game shell: title, set-up, quick-start and pages opened from the title. */
+function NoGame({ view }: { view: string }) {
+  const setView = useShell((s) => s.setView);
+  const page = getScreen(view);
+  if (view === 'title' || view === 'play') {
+    return (
+      <>
+        <SkipLink />
+        <TitleScreen />
+        <Toasts />
+        <ShortcutsHost />
+      </>
+    );
+  }
+  if (view === 'setup') {
+    return (
+      <>
+        <SetupFlow onBackToTitle={() => setView('title')} />
+        <Toasts />
+      </>
+    );
+  }
+  const Page = page?.component;
+  return (
+    <div className="mt-frame">
+      <SkipLink />
+      <header className="mt-frame-top">
+        <button type="button" className="mt-frame-brand" onClick={() => setView('title')} aria-label="Mandate, back to the title screen">
+          <BrandMark />
+        </button>
+      </header>
+      <main id="main" className="mt-frame-main" tabIndex={-1}>
+        {Page ? <Page /> : null}
+      </main>
+      <Toasts />
+      <ShortcutsHost />
     </div>
   );
 }
@@ -220,7 +290,7 @@ function Sidebar({ g }: { g: GameState }) {
         </div>
       </div>
       {items.map((it) => (
-        <button key={it.id} className={`nav-item ${g.screen === it.id ? 'is-active' : ''}`} onClick={() => go(it.id)}>
+        <button key={it.id} data-tour={`nav-${it.id}`} aria-current={g.screen === it.id ? "page" : undefined} className={`nav-item ${g.screen === it.id ? "is-active" : ""}`} onClick={() => go(it.id)}>
           <Icon name={it.icon} />
           {it.label}
           {it.badge && <span className="badge">{it.badge}</span>}
@@ -240,7 +310,7 @@ function MobileNav({ g }: { g: GameState }) {
   return (
     <nav className="mobile-nav" aria-label="Main">
       {navFor(g).map((it) => (
-        <button key={it.id} className={`nav-item ${g.screen === it.id ? 'is-active' : ''}`} onClick={() => go(it.id)}>
+        <button key={it.id} data-tour={`nav-${it.id}`} aria-current={g.screen === it.id ? "page" : undefined} className={`nav-item ${g.screen === it.id ? "is-active" : ""}`} onClick={() => go(it.id)}>
           <Icon name={it.icon} size={16} />
           {it.label}
         </button>
