@@ -82,7 +82,8 @@
 @keyframes stv-pop { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 640px) {
-  .stv { --stv-name: 116px; --stv-num: 74px; }
+  .stv { --stv-name: 108px; --stv-num: 64px; --stv-lane: 34px; }
+  .stv-state { font-size: 9px; }
   .stv-row .party-chip { display: none; }
   .stv-counter { text-align: left; flex: 1 0 100%; margin-bottom: 2px; }
   .stv-gain { display: none; }
