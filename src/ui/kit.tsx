@@ -152,7 +152,11 @@ export function Ticker({ value, decimals = 1, duration = 700, prefix = '', suffi
   useEffect(() => {
     const start = prev.current;
     const end = value;
-    if (start === end) return;
+    // a cleanup (StrictMode re-run, or an interrupted animation) marks prev as done, so land on the value
+    if (start === end) {
+      setShown(end);
+      return;
+    }
     let raf = 0;
     const t0 = performance.now() + (matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : delay);
     const tick = (t: number) => {
