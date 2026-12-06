@@ -93,7 +93,7 @@ export function CandidatesTab({ g }: { g: GameState }) {
     <div className="grid g-main el-grid">
       <div className="col" style={{ gap: 'var(--gap)' }}>
         <Panel
-          eyebrow="Step 4"
+          eyebrow="Your slate"
           title="Where you stand and how many run"
           actions={
             <span className="faint num">

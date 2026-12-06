@@ -161,6 +161,24 @@ function preStep(s: GameState, ctx: YearCtx) {
     addEffect(ctx, 'gdp_growth', round(-0.5 * Math.min(1.4, mult), 2), 'Bond market sell-off hits investment', 'event');
     ctx.notes.push(`Bond market panic. Investors demanded about 1.5 points more to hold ${s.country.name}'s debt.`);
   }
+  // below investment grade, credit tightens and growth suffers; a weak currency also lifts prices
+  const junk = Math.max(0, (m.notch ?? 0) - 9);
+  const bank = bankFor(s.country);
+  // shut out of the markets, a country borrows from official lenders at below-market rates, on conditions
+  const programme = (m.notch ?? 0) >= 14 && !bank.reserve;
+  if (programme && !m.programme) ctx.notes.push(`Markets will no longer lend at a price the country can pay. ${bank.eurozone ? 'The EU and IMF' : 'The IMF'} step in with a programme, on conditions.`);
+  m.programme = programme;
+  if (programme) {
+    const pic = fiscalPicture(s.country, ctx.budget, ctx.before, recurringOf(s));
+    const excess = Math.max(0, pic.interest - (ctx.before.debt_to_gdp * (s.country.interestRate + 3)) / 100);
+    const relief = Math.min(8, excess * (bank.eurozone ? 0.7 : 0.4));
+    if (relief >= 0.05) addEffect(ctx, 'deficit', -round(relief, 2), `${bank.eurozone ? 'EU-IMF' : 'IMF'} programme: loans below market rates`, 'system');
+  }
+  if (junk > 0) {
+    const k = (bank.reserve ? 0.5 : 1) * Math.min(1.4, mult);
+    addEffect(ctx, 'gdp_growth', round(-Math.min(5, 0.45 * junk) * k, 2), `Lost market confidence at a ${rating} rating: credit is tight`, 'system');
+    if (junk >= 4 && !bank.reserve && !bank.eurozone) addEffect(ctx, 'inflation', round(Math.min(3, 0.35 * junk) * k, 2), 'Weak currency pushes up import prices', 'system');
+  }
   // rate rises and falls pass through to mortgages and investment
   const hist = m.history;
   const last = hist[hist.length - 1];
@@ -214,6 +232,7 @@ function postStep(s: GameState, ctx: YearCtx) {
     if (!worse && m.lastChange.reasons.length === 0) m.lastChange.reasons = ['stronger public finances'];
   }
   if (panic) adjustApproval(s, ctx, -Math.min(2, 1 * mult), 'Bond market panic');
+  if (m.programme) adjustApproval(s, ctx, -1, 'Bailout programme conditions');
 
   // EU rules
   if (m.fiscalRules) {
