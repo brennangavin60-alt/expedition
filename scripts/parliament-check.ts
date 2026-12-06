@@ -188,5 +188,5 @@ for (let y = 0; y < 3; y++) {
   update((s) => void (s.gov.confidenceDue = false));
   beginNextYear();
 }
-console.log(failures ? `\n${failures} check(s) failed` : '\nall checks passed');
+PLACEHOLDER
 process.exit(failures ? 1 : 0);

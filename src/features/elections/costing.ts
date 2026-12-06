@@ -89,3 +89,8 @@ export function mergeCouncil(s: GameState, drafts: PledgeDraft[], base: CouncilR
   });
   return summarise(s, drafts, lines, false, ai.summary || undefined);
 }
+
+/** Spells out the sign convention so nobody reads a surplus as a deficit. */
+export function balanceText(deficit: number) {
+  return deficit < 0 ? `surplus of ${Math.abs(deficit).toFixed(1)}% of GDP` : `deficit of ${deficit.toFixed(1)}% of GDP`;
+}
