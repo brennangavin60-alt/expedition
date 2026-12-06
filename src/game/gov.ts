@@ -328,6 +328,8 @@ export async function signIntoLaw(): Promise<void> {
           gdp_local_bn: Math.round(gdpLocalBn(g.country)),
           decisions,
           opposition_leader: opp ? charBrief(opp) : undefined,
+          outlets: g.newspapers.map((n) => ({ name: n.name, kind: n.kind, slant: n.slant, relationship: n.relationship ?? 0 })),
+          avoid_repeating: [...(g.gov.lastResults?.headlines ?? []), ...g.frontPages.map((f) => f.headline), g.gov.lastResults?.oppositionAttack ?? ''].filter(Boolean),
           characters: g.characters.filter((c) => c.active && c.role !== 'colleague').map((c) => ({ id: c.id, name: c.name, role: c.role, title: c.title })),
           pledges: g.gov.pledges.filter((p) => (p.status === 'open' || p.status === 'in_progress')).map((p) => p.text),
         }),
@@ -609,12 +611,13 @@ export async function loadFlavour(): Promise<void> {
       () =>
         api<{ papers: { paper_id: string; headline: string; standfirst: string; body: string; secondary: string[] }[] }>('/flavour/frontpages', {
           ...ctx,
-          papers: g.newspapers.map((p) => ({ paper_id: p.id, name: p.name, slant: p.slant, style: p.style })),
+          papers: g.newspapers.map((p) => ({ paper_id: p.id, name: p.name, kind: p.kind, slant: p.slant, style: p.style, relationship: p.relationship ?? 0 })),
+          avoid_repeating: [...g.frontPages.map((f) => f.headline), ...g.news.slice(0, 8).map((n) => n.text)],
         }),
       () => ({ papers: g.newspapers.slice(0, 3).map((p, i) => ({ paper_id: p.id, headline: res.headlines[i] ?? res.headlines[0] ?? 'Government unveils its plans', standfirst: '', body: '', secondary: [] })) }),
     ),
     withFallback(
-      () => api<{ posts: { name: string; handle: string; persona: string; text: string; stance: 'for' | 'against' | 'mixed' }[] }>('/flavour/social', { ...ctx, count: 10 }),
+      () => api<{ posts: { name: string; handle: string; persona: string; text: string; stance: 'for' | 'against' | 'mixed' }[] }>('/flavour/social', { ...ctx, count: 10, avoid_repeating: g.feed.slice(0, 12).map((f) => f.text) }),
       () => ({ posts: [] }),
     ),
   ]);
