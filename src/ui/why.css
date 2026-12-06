@@ -2,7 +2,7 @@
 .why-btn:hover .why-hint, .why-btn:focus-visible .why-hint { opacity: 1; }
 .why-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .why-btn:hover { background: var(--bg-2); }
-.why-hint { position: absolute; top: 8px; right: 10px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); opacity: 0.6; }
+.why-hint { position: absolute; bottom: 8px; right: 10px; font-size: 10px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text); opacity: 0.6; }
 .why-sum { margin: 0 0 14px; }
 .why-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .why-list li { display: grid; grid-template-columns: minmax(0, 1fr) 120px 64px; align-items: center; gap: 12px; }
